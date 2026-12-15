@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import RankingList from "./RankingList";
 import MonthlyHistory from "./MonthlyHistory";
+import AnuladasPodium from "./AnuladasPodium";
 import { todayISO } from "@/lib/dates";
 
 type Period = "daily" | "weekly" | "monthly";
@@ -345,6 +346,7 @@ export default function ExtratoView() {
           />
         </>
       )}
+      <AnuladasPodium type={period} date={period === "monthly" ? date.slice(0, 7) + "-01" : date} />
     </div>
   );
 }

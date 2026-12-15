@@ -9,7 +9,7 @@ import LocationShare from "./LocationShare";
 import MapaVote from "./MapaVote";
 import { getMapaVoteState } from "@/lib/vote";
 
-export default async function NavBar({ active }: { active: "dashboard" | "extrato" | "rose" | "perfil" | "mapa" }) {
+export default async function NavBar({ active }: { active: "dashboard" | "extrato" | "rose" | "perfil" | "mapa" | "resoluta" }) {
   const user = await currentUser();
   const email = user?.primaryEmailAddress?.emailAddress;
   // Mapa da equipe: desativado até a votação; some do app se a equipe rejeitar.
@@ -83,6 +83,19 @@ export default async function NavBar({ active }: { active: "dashboard" | "extrat
               }
             >
               Extrato
+            </Link>
+            <Link
+              href="/resoluta"
+              title="Resoluta"
+              aria-label="Resoluta"
+              className={`flex items-center gap-1 whitespace-nowrap ${
+                active === "resoluta"
+                  ? "bg-ink font-medium text-white shadow-sm"
+                  : "text-inkSoft hover:text-ink"
+              }`}
+            >
+              <span aria-hidden>📋</span>
+              <span className="max-[419px]:hidden">Resoluta</span>
             </Link>
           </nav>
         </div>

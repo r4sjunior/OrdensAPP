@@ -65,8 +65,36 @@ const config: Config = {
           "0%, 100%": { boxShadow: "0 0 0 0 rgb(239 68 68 / 0.7)" },
           "50%": { boxShadow: "0 0 0 8px rgb(239 68 68 / 0)" },
         },
+        // Pódio das anuladas (superstições)
+        "witch-fly": {
+          "0%": { left: "-15%", transform: "translateY(30px) rotate(-8deg)", opacity: "0" },
+          "8%": { opacity: "1" },
+          "25%": { transform: "translateY(-6px) rotate(4deg)" },
+          "50%": { transform: "translateY(18px) rotate(-6deg)" },
+          "75%": { transform: "translateY(-4px) rotate(5deg)" },
+          "92%": { opacity: "1" },
+          "100%": { left: "105%", transform: "translateY(24px) rotate(-4deg)", opacity: "0" },
+        },
+        ghost: {
+          "0%, 100%": { transform: "translateY(0) translateX(0)", opacity: "0.15" },
+          "50%": { transform: "translateY(-14px) translateX(6px)", opacity: "0.7" },
+        },
+        flicker: {
+          "0%, 100%": { opacity: "1" },
+          "45%": { opacity: "0.75" },
+          "50%": { opacity: "0.35" },
+          "55%": { opacity: "0.9" },
+        },
+        "evil-sway": {
+          "0%, 100%": { transform: "rotate(-10deg)" },
+          "50%": { transform: "rotate(10deg)" },
+        },
       },
       animation: {
+        "witch-fly": "witch-fly 9s ease-in-out infinite",
+        ghost: "ghost 4.5s ease-in-out infinite",
+        flicker: "flicker 2.6s linear infinite",
+        "evil-sway": "evil-sway 2.2s ease-in-out infinite",
         "pop-in": "pop-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both",
         "slide-up": "slide-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both",
         "slide-down": "slide-down 0.4s cubic-bezier(0.22, 1, 0.36, 1) both",

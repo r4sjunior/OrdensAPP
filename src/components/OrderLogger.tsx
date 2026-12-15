@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { todayISO } from "@/lib/dates";
 import { campaignPhase } from "@/lib/campaign";
 import type { MyCampaign } from "@/lib/tickets";
 import CampaignCard from "./CampaignCard";
+import AnuladasPodium from "./AnuladasPodium";
 
 type Order = { id: string; date: string; createdAt: string };
 type Stats = {
@@ -51,6 +52,57 @@ export default function OrderLogger({
   const [error, setError] = useState<string | null>(null);
   // Muda a cada ordem registrada/removida para o card da campanha recarregar os tickets.
   const [campaignKey, setCampaignKey] = useState(0);
+  // OS anuladas do dia selecionado (botão "Anulei").
+  const [anuladas, setAnuladas] = useState<{ id: string }[]>([]);
+  const [anuladasKey, setAnuladasKey] = useState(0);
+  const [anulando, setAnulando] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/anuladas?date=${date}`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((list) => !cancelled && setAnuladas(list))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [date]);
+
+  async function handleAnulei() {
+    setError(null);
+    setAnulando(true);
+    try {
+      const res = await fetch("/api/anuladas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        setError(body?.error ?? "Não foi possível contar a OS anulada.");
+        return;
+      }
+      const created = await res.json();
+      setAnuladas((prev) => [created, ...prev]);
+      setAnuladasKey((k) => k + 1);
+    } finally {
+      setAnulando(false);
+    }
+  }
+
+  async function handleDesanular() {
+    const last = anuladas[0];
+    if (!last) return;
+    setError(null);
+    setAnuladas((prev) => prev.slice(1));
+    const res = await fetch(`/api/anuladas/${last.id}`, { method: "DELETE" }).catch(() => null);
+    if (!res?.ok) {
+      setError("Não foi possível desfazer a anulada.");
+      setAnuladas((prev) => [last, ...prev]);
+      return;
+    }
+    setAnuladasKey((k) => k + 1);
+  }
 
   async function loadDay(nextDate: string) {
     setError(null);
@@ -182,6 +234,27 @@ export default function OrderLogger({
           + Registrar ordem
         </button>
 
+        {/* OS anulada: só contabiliza (não conta como ordem nem mexe em tickets). */}
+        <div className="-mt-1 flex w-full flex-col items-center gap-2 sm:w-auto">
+          <button
+            type="button"
+            onClick={handleAnulei}
+            disabled={anulando}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-[#3b2260] to-[#1d1236] px-6 py-3 font-display font-bold uppercase tracking-wide text-violet-50 shadow-lg shadow-violet-900/30 transition hover:brightness-125 active:scale-[0.98] disabled:opacity-50 sm:w-auto sm:px-10"
+          >
+            <span aria-hidden>👻</span> Anulei
+          </button>
+          <p className="text-xs text-inkSoft">
+            <span className="font-mono font-semibold text-ink">{anuladas.length}</span>{" "}
+            {anuladas.length === 1 ? "OS anulada" : "OS anuladas"} {isToday ? "hoje" : `em ${formatDateBR(date)}`}
+            {anuladas.length > 0 && (
+              <button type="button" onClick={handleDesanular} className="ml-2 underline hover:text-stamp">
+                desfazer
+              </button>
+            )}
+          </p>
+        </div>
+
         {releasedDay && campaignPhase() === "active" && (
           <p className="-mt-2 text-xs text-emerald-700">
             ✅ Lançamento liberado pelo adm para este dia.
@@ -264,6 +337,8 @@ export default function OrderLogger({
           </ul>
         </div>
       )}
+
+      <AnuladasPodium refreshKey={anuladasKey} />
     </div>
   );
 }
