@@ -91,10 +91,6 @@ export default function ProfilePhoto() {
   return (
     <div className="card p-6 text-center sm:p-10">
       <h1 className="font-display text-xl font-bold text-ink">Seu avatar</h1>
-      <p className="mx-auto mt-1 max-w-sm text-sm text-inkSoft">
-        Essa foto aparece nos rankings e na sua fatia da roleta do sorteio da Caixinha de Gela.
-        Quem não adiciona foto aparece nos rankings com um ícone neutro.
-      </p>
 
       <div className="mt-6 flex justify-center">
         {isLoaded && user ? (

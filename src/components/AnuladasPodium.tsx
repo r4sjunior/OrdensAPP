@@ -30,7 +30,24 @@ const ZICAS = [
   "Foi o saci que escondeu o cliente",
 ];
 
-const ZICA_SECOND = ["Quase peguei a coroa do azar…", "Bate na madeira! 🪵", "Tô sentindo um arrepio…", "Cadê meu trevo de 4 folhas? 🍀"];
+// 2º e 3º: aliviados por ter alguém mais azarado que eles.
+const ZICA_SECOND = [
+  "Quase peguei a coroa do azar…",
+  "Ufa, tem gente pior que eu 😅",
+  "Ainda bem que a bruxa pousou no 1º 🧹",
+  "Pelo menos não quebrei o espelho 🪞",
+  "Tô mal, mas olha o 1º… 👀",
+  "Bate na madeira! 🪵",
+  "Me salvei por pouco! 🍀",
+];
+const ZICA_THIRD = [
+  "Pelo menos não sou o 1º 😅",
+  "Daqui de baixo o 1º tá feio, hein 👀",
+  "Minha figa tá funcionando! 🧿",
+  "Azar pouco é bobagem 😌",
+  "Só um arranhãozinho de azar",
+  "Coitado do 1º… 🙏",
+];
 
 const STEP_HEIGHT: Record<number, string> = { 1: "h-24", 2: "h-16", 3: "h-12" };
 const STEP_BG: Record<number, string> = {
@@ -106,14 +123,12 @@ function Figa({ className = "" }: { className?: string }) {
   );
 }
 
-function useZica(list: string[], seed: string) {
-  const [i, setI] = useState(() => Math.floor(Math.random() * list.length));
-  useEffect(() => {
-    const t = setInterval(() => setI((v) => (v + 1) % list.length), 6000);
-    return () => clearInterval(t);
-  }, [list.length]);
-  useEffect(() => setI(Math.floor(Math.random() * list.length)), [seed, list.length]);
-  return list[i % list.length];
+// A frase só muda quando o pódio muda (alguém anulou mais uma ou passou outro técnico):
+// é escolhida pelo próprio pódio, então fica a mesma enquanto nada mudar, para todo mundo.
+function zicaDe(list: string[], seed: string) {
+  let h = 0;
+  for (let k = 0; k < seed.length; k++) h = (h * 31 + seed.charCodeAt(k)) >>> 0;
+  return list[h % list.length];
 }
 
 function Bubble({ text }: { text: string }) {
@@ -135,16 +150,14 @@ function Spot({ p, e, seed }: { p: number; e: Entry | undefined; seed: string })
   const first = p === 1;
   const size = first ? 60 : 46;
   const delay = RISE_DELAY[p];
-  const zica = useZica(first ? ZICAS : ZICA_SECOND, seed + p);
+  const zica = zicaDe(first ? ZICAS : p === 2 ? ZICA_SECOND : ZICA_THIRD, seed + p);
   return (
     <div className="flex w-24 flex-col items-center sm:w-28">
       {e ? (
         <div className="relative animate-pop-in" style={{ animationDelay: `${delay + 500}ms` }}>
-          {(first || p === 2) && (
-            <div className={`absolute bottom-full left-1/2 z-10 w-36 -translate-x-1/2 text-center ${first ? "mb-3" : "mb-2"}`}>
-              <Bubble text={zica} />
-            </div>
-          )}
+          <div className={`absolute bottom-full left-1/2 z-10 -translate-x-1/2 text-center ${first ? "mb-3 w-36" : "mb-2 w-28"}`}>
+            <Bubble text={zica} />
+          </div>
           {first ? (
             // Espelho quebrado: moldura prateada oval com a foto rachada.
             <div className="rounded-[50%] bg-gradient-to-br from-slate-200 via-slate-400 to-slate-600 p-[4px] shadow-[0_0_18px_rgb(167_139_250/0.55)]">
