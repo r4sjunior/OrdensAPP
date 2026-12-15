@@ -9,6 +9,5 @@ export type Update = {
 export const UPDATES: Update[] = [
   { date: "2026-12-15", text: "Resoluta: agora dá para marcar mais de uma frase pronta em cada campo" },
   { date: "2026-12-15", text: "Resoluta: botão de teste de rede gera o relatório da conexão direto no texto" },
-  { date: "2026-12-15", text: "Novo menu do topo em abas, sem cortar a tela no celular" },
   { date: "2026-12-14", text: "Botão Anulei: conte suas OS anuladas e confira o Pódio das Anuladas 🧹" },
 ];
