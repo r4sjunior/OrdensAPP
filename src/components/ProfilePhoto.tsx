@@ -1,7 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
+import { acharNaEscala } from "@/lib/escala";
 
 const SIZE = 512;
 
@@ -36,6 +38,33 @@ export default function ProfilePhoto() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const router = useRouter();
+  // Nome e sobrenome só para a verificação da escala (Clerk unsafeMetadata; não vai para os rankings).
+  const salvo = typeof user?.unsafeMetadata?.nomeEscala === "string" ? user.unsafeMetadata.nomeEscala : "";
+  const [nome, setNome] = useState("");
+  const [nomeBusy, setNomeBusy] = useState(false);
+  const [nomeMsg, setNomeMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  useEffect(() => {
+    if (isLoaded) setNome(salvo);
+  }, [isLoaded, salvo]);
+  const coluna = nome.trim() ? acharNaEscala(nome) : null;
+
+  async function salvarNome(e: React.FormEvent) {
+    e.preventDefault();
+    if (!user) return;
+    setNomeBusy(true);
+    setNomeMsg(null);
+    try {
+      await user.update({ unsafeMetadata: { ...user.unsafeMetadata, nomeEscala: nome.trim().replace(/\s+/g, " ") } });
+      await user.reload();
+      router.refresh();
+      setNomeMsg({ ok: true, text: "Nome salvo! O topo do app já mostra sua escala de hoje." });
+    } catch {
+      setNomeMsg({ ok: false, text: "Não foi possível salvar o nome. Tente de novo." });
+    } finally {
+      setNomeBusy(false);
+    }
+  }
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -93,6 +122,41 @@ export default function ProfilePhoto() {
       {message && (
         <p className={`mt-4 text-sm ${message.ok ? "text-teal" : "text-stamp"}`}>{message.text}</p>
       )}
+
+      <form onSubmit={salvarNome} className="mx-auto mt-8 max-w-sm border-t border-line pt-6 text-left">
+        <label htmlFor="nome-escala" className="text-xs font-semibold uppercase tracking-wide text-inkSoft">
+          Nome e sobrenome
+        </label>
+        <p className="mt-0.5 text-xs text-inkSoft">
+          Usado só para conferir sua escala e avisar no topo se você trabalha ou está de folga. Não aparece nos rankings.
+        </p>
+        <input
+          id="nome-escala"
+          className="field mt-2 w-full"
+          placeholder="Ex.: Alex Pinheiro"
+          autoComplete="name"
+          maxLength={80}
+          value={nome}
+          onChange={(e) => {
+            setNome(e.target.value);
+            setNomeMsg(null);
+          }}
+          disabled={!user}
+        />
+        {nome.trim() && (
+          <p className={`mt-1 text-xs ${coluna ? "text-teal" : "text-stamp"}`}>
+            {coluna ? `✓ Na escala como: ${coluna}` : "Não achei esse nome na escala. Confira nome e sobrenome."}
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={nomeBusy || !user || nome.trim() === salvo}
+          className="btn-ghost mt-3 w-full py-2.5 font-semibold text-ink"
+        >
+          {nomeBusy ? "Salvando…" : "Salvar nome"}
+        </button>
+        {nomeMsg && <p className={`mt-2 text-sm ${nomeMsg.ok ? "text-teal" : "text-stamp"}`}>{nomeMsg.text}</p>}
+      </form>
     </div>
   );
 }

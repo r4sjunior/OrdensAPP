@@ -7,6 +7,7 @@ import ApoioDrop from "./ApoioDrop";
 import StatusBar from "./StatusBar";
 import LocationShare from "./LocationShare";
 import MapaVote from "./MapaVote";
+import EscalaBadge from "./EscalaBadge";
 import { getMapaVoteState } from "@/lib/vote";
 
 type Active = "dashboard" | "extrato" | "rose" | "perfil" | "mapa" | "resoluta";
@@ -51,6 +52,9 @@ export default async function NavBar({ active }: { active: Active }) {
             </span>
           </Link>
         )}
+
+        {/* Escala do dia (folga ou horário), pelo nome cadastrado no perfil. */}
+        {user && <EscalaBadge nome={typeof user.unsafeMetadata?.nomeEscala === "string" ? user.unsafeMetadata.nomeEscala : null} />}
 
         {/* Abas: no celular viram uma barra própria (segunda linha), todas do mesmo tamanho. */}
         <nav

@@ -571,21 +571,24 @@
       "escala tecnicos",
       "plantao",
       "folga",
+      "dsr",
+      "ferias",
       "scala",
-      "escala novembro",
-      "escala do mes de novembro"
+      "escala dezembro",
+      "escala do mes de dezembro",
+      "escala janeiro"
     ],
-    "content": "Escala de novembro/2026 — técnicos em manutenção de assinantes.",
+    "content": "Escala de 14/12/2026 a 04/01/2027 — técnicos em manutenção de assinantes. Cadastre nome e sobrenome no Perfil para o topo do app avisar se você trabalha ou está de folga no dia.",
     "media": [
       {
         "type": "file",
-        "src": "/kb/escala-nov-2026.xlsx",
-        "name": "ESCALA_DOS_TÉCNICO_EM_MANUTENÇÃO_DE_ASSINANTES_NOVEMBRO_26.xlsx"
+        "src": "/kb/escala-dez-2026.pdf",
+        "name": "ESCALA_DOS_TÉCNICO_EM_MANUTENÇÃO_DE_ASSINANTES_DEZEMBRO_26.pdf"
       }
     ],
     "sensitive": false,
     "hits": 1,
     "source": "rose",
-    "updatedAt": "2026-11-12T00:00:00.000Z"
+    "updatedAt": "2026-12-15T00:00:00.000Z"
   }
 ]

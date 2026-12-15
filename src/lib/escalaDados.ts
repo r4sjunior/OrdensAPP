@@ -1,0 +1,36 @@
+// Escala dos técnicos em manutenção de assinantes: 14/12/2026 a 04/01/2027 (PDF da escala de dezembro).
+// Uma letra por dia, a partir de INICIO: A = 08:00 às 17:30, B = 08:00 às 17:00, C = 08:30 às 18:00,
+// D = DSR (folga), F = férias. Para trocar a escala, gere este arquivo de novo a partir do PDF.
+export const ESCALA_INICIO = "2026-12-14";
+export const ESCALA_DIAS = 22;
+export const ESCALA: Record<string, string> = {
+  "Alex Pinheiro": "AADAADBAADAABDAAAADDBA",
+  "Hézio Dantas": "AADAADBAADAABDAAAADDBA",
+  "Gildênio": "AADAADBAADAABDAAAADDBA",
+  "Carlos Santana": "AAADADBAAADABDAAAADDBA",
+  "Adeilson": "AAADADBAAADABDAAAADDBA",
+  "Aldeci": "AAADADBAAADABDAAAADDBA",
+  "Paulo Porto": "AAAADBDDAAAABDAAAADDBA",
+  "Clayton": "AAAADBDDAAAABDAAAADDBA",
+  "Turíbio": "AAAADBDAAAADDBDCAAABDA",
+  "Renato": "FFFFFFFFFFFFFFFFFADBDA",
+  "Antonio": "DAAAABDAAAADDBAADAABDA",
+  "Oscar": "DAAAABDADAAADBAAAADBDA",
+  "Ricardo Fonseca": "FFFFFFFFFFFFFFFFFADBDA",
+  "Genilson": "ADAAADBAAAADBDAAAADDBA",
+  "Bruno": "ADAAABDAAAADDBADAAABDA",
+  "Leandro": "ADAAABDAAAADDBCDCCABDA",
+  "Jackson": "FFFFFFFFFFFFFFFFFFDBDC",
+  "Lamare": "AADAABDAAAADDBAAADABDA",
+  "Ednilson": "AAADABDAAAADDBDAAAABDA",
+  "Alisson": "CCDCCBDCCCCDDBCCCDABDC",
+  "Jean": "CCCDCBDCCCCDDBDCCCABDC",
+  "Ezaú": "CCCDCBDCCCCDDBDCCCABDC",
+  "Maykon": "CCCCDBDCCCCDDBCDCCABDC",
+  "Victor": "CCCCDDBCCCCDDBCDCCABDC",
+  "Alex Santos": "CCCCDDBCCCCDBDCDCCADBC",
+  "Aline": "DCCCCDBCDCCABDCCCCDDBC",
+  "Matheus": "DCCCCDBCDCCABDCCCCDDBC",
+  "Adeilza": "DCCCCDBCDCCABDCCCCDDBC",
+  "Adrovandemberg": "CDCCCDBCCDCABDCCCCDDBC",
+};
