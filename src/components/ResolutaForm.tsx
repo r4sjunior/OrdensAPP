@@ -218,13 +218,23 @@ function Field({
   sugestoes: string[];
   placeholder?: string;
 }) {
+  // Várias opções por campo: cada frase vira um item separado por "; ".
+  // O que o técnico digitar à mão continua no texto junto com as frases marcadas.
+  const partes = value
+    .split(";")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  function alternar(s: string) {
+    const prox = partes.includes(s) ? partes.filter((p) => p !== s) : [...partes, s];
+    onChange(prox.join("; "));
+  }
   return (
     <div>
       <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-inkSoft">{label}</label>
       <input className="field" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
       <div className="mt-2 flex flex-wrap gap-1.5">
         {sugestoes.map((s) => (
-          <Chip key={s} on={value === s} onClick={() => onChange(value === s ? "" : s)}>
+          <Chip key={s} on={partes.includes(s)} onClick={() => alternar(s)}>
             {s}
           </Chip>
         ))}
@@ -345,7 +355,7 @@ export default function ResolutaForm() {
         <div className="flex items-center justify-between gap-2">
           <div>
             <h1 className="font-display text-xl font-bold text-ink">Resoluta</h1>
-            <p className="text-xs text-inkSoft">Toque nas frases prontas ou digite. Depois é só copiar.</p>
+            <p className="text-xs text-inkSoft">Toque em uma ou mais frases prontas ou digite. Depois é só copiar.</p>
           </div>
           <button type="button" onClick={limpar} className="btn-ghost px-3 py-1.5 text-xs">
             Nova
