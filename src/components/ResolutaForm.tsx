@@ -11,6 +11,7 @@ type Mark = boolean;
 type Form = {
   tec: string;
   sinal: string;
+  sinalFinal: string; // sinal depois do atendimento (o mais importante)
   problema: string;
   constatado: string;
   causa: string;
@@ -52,6 +53,7 @@ const ORIENTACOES = [
 const EMPTY: Form = {
   tec: "FTTH",
   sinal: "",
+  sinalFinal: "",
   problema: "",
   constatado: "",
   causa: "",
@@ -101,6 +103,9 @@ const SUGESTOES: Record<"problema" | "constatado" | "causa" | "resolucao" | "fin
   causa: [
     "Fibra drop danificada",
     "Conector danificado",
+    "Conector danificado na CTO",
+    "Cliente desconectado indevidamente",
+    "Caminho de rede errado",
     "Fonte da ONT queimada",
     "ONT com defeito",
     "Router com defeito",
@@ -111,6 +116,9 @@ const SUGESTOES: Record<"problema" | "constatado" | "causa" | "resolucao" | "fin
   resolucao: [
     "Trocado drop completo",
     "Refeito conector",
+    "Refeito conector na CTO",
+    "Reconectado cliente na CTO",
+    "Corrigido caminho de rede",
     "Trocada fonte da ONT",
     "Trocada ONT",
     "Trocado router",
@@ -135,10 +143,12 @@ function sinalFmt(s: string) {
 function buildText(f: Form, loc: Loc | null) {
   const linhas: string[] = [];
   const sinal = sinalFmt(f.sinal);
-  if (sinal) linhas.push(`${f.tec} : ${sinal}`);
+  if (sinal) linhas.push(`SINAL AO CHEGAR: ${f.tec} : ${sinal}`);
   for (const v of [f.problema, f.constatado, f.causa, f.resolucao, f.final]) {
     if (v.trim()) linhas.push(v.trim());
   }
+  const sinalFinal = sinalFmt(f.sinalFinal);
+  if (sinalFinal) linhas.push(`SINAL FINAL: ${f.tec} : ${sinalFinal}`);
 
   const out = [linhas.join("\n")];
 
@@ -347,6 +357,26 @@ export default function ResolutaForm() {
         <Field label="Causa do problema" value={f.causa} onChange={(v) => set("causa", v)} sugestoes={SUGESTOES.causa} />
         <Field label="Resolução" value={f.resolucao} onChange={(v) => set("resolucao", v)} sugestoes={SUGESTOES.resolucao} />
         <Field label="Situação final" value={f.final} onChange={(v) => set("final", v)} sugestoes={SUGESTOES.final} />
+
+        {/* Sinal final: o dado mais importante da resoluta, em destaque. */}
+        <div className="rounded-2xl bg-stamp/5 p-3 ring-2 ring-stamp/40">
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="sinal-final" className="text-xs font-bold uppercase tracking-wide text-stamp">
+              Sinal final ({f.tec})
+            </label>
+            <input
+              id="sinal-final"
+              className="field w-28 text-center font-mono font-semibold"
+              inputMode="decimal"
+              placeholder="-19"
+              value={f.sinalFinal}
+              onChange={(e) => set("sinalFinal", e.target.value)}
+            />
+          </div>
+          {!f.sinalFinal.trim() && (
+            <p className="mt-1 text-xs text-stamp">Não esqueça de medir e informar o sinal final.</p>
+          )}
+        </div>
       </div>
 
       <div className="card space-y-3 p-4 sm:p-6">
