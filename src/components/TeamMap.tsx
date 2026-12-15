@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Map as LeafletMap, Marker, LayerGroup } from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { APOIO_END, APOIO_START, LOCATION_MAX_AGE_MS, LOCATION_STALE_MS } from "@/lib/apoioHours";
+import { APOIO_HORARIO, APOIO_HORARIO_CURTO, LOCATION_MAX_AGE_MS, LOCATION_STALE_MS } from "@/lib/apoioHours";
 import type { TeamMapData, TeamMember } from "@/lib/teamMap";
 import type { HelpView } from "@/lib/apoio";
 import { MY_LOCATION_EVENT, type MyLocation } from "./LocationShare";
@@ -325,7 +325,7 @@ export default function TeamMap() {
         <div>
           <h1 className="font-display text-2xl font-bold text-ink">Mapa da equipe</h1>
           <p className="text-sm text-inkSoft">
-            Localização em tempo real para o SOS DROP · {APOIO_START} às {APOIO_END}
+            Localização em tempo real para o SOS DROP · {APOIO_HORARIO_CURTO}
           </p>
         </div>
         {!closed && (
@@ -344,8 +344,8 @@ export default function TeamMap() {
           <p className="text-4xl">🌙</p>
           <p className="mt-2 font-display text-lg font-bold text-ink">Mapa fechado agora</p>
           <p className="mt-1 text-sm text-inkSoft">
-            A localização dos técnicos só fica disponível das <strong>{APOIO_START}</strong> às{" "}
-            <strong>{APOIO_END}</strong>. Fora desse horário ninguém aparece no mapa.
+            A localização dos técnicos só fica disponível {APOIO_HORARIO}. Fora desse horário ninguém
+            aparece no mapa.
           </p>
         </div>
       )}
@@ -428,7 +428,7 @@ export default function TeamMap() {
 
       {!closed && (
         <p className="text-center text-xs text-inkSoft">
-          Sua localização é atualizada enquanto o app está aberto, das {APOIO_START} às {APOIO_END}. Com o app
+          Sua localização é atualizada enquanto o app está aberto, {APOIO_HORARIO}. Com o app
           fechado, a equipe vê o último lugar onde você estava por até 30 min.
         </p>
       )}

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { getTeamMap, saveLocation } from "@/lib/teamMap";
-import { APOIO_END, APOIO_START } from "@/lib/apoioHours";
+import { APOIO_HORARIO } from "@/lib/apoioHours";
 import { mapaFeature } from "@/lib/vote";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +34,7 @@ export async function GET() {
 }
 
 // POST /api/location  { lat, lng, accuracy? }
-// Atualiza a posição de quem está com o app aberto. Só aceita das 07:40 às 20:00.
+// Atualiza a posição de quem está com o app aberto. Só aceita no horário do APOIO DROP (apoioHours.ts).
 export async function POST(req: NextRequest) {
   const { userId } = await auth();
   if (!userId) {
@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
   const saved = await saveLocation(userId, { lat, lng, accuracy });
   if (!saved) {
     return NextResponse.json(
-      { error: `A localização só é compartilhada das ${APOIO_START} às ${APOIO_END}.` },
+      { error: `A localização só é compartilhada ${APOIO_HORARIO}.` },
       { status: 403 }
     );
   }

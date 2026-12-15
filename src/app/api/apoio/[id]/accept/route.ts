@@ -13,7 +13,7 @@ export async function POST(_req: Request, { params }: { params: { id: string } }
     return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
   }
 
-  // Pedido aberto só vale dentro do horário de hoje (às 20:00 expira).
+  // Pedido aberto só vale dentro do horário de hoje (expira no fim do horário do dia).
   const window = apoioWindow();
   if (!window.open) {
     return NextResponse.json({ error: "Fora do horário do APOIO DROP: o pedido expirou." }, { status: 409 });

@@ -1,5 +1,5 @@
 // Mapa da equipe: última localização de cada técnico, só no horário do SOS DROP
-// (07:40–20:00, Brasília). Fora do horário nada é gravado nem devolvido.
+// (seg–sex 08:00–18:00, sáb/dom 08:00–17:00, Brasília). Fora do horário nada é gravado nem devolvido.
 import { prisma } from "./prisma";
 import { LOCATION_MAX_AGE_MS, apoioWindow } from "./apoioHours";
 import { listActiveHelp, whoIs, type HelpView } from "./apoio";
@@ -54,7 +54,7 @@ export async function getTeamMap(viewerId: string): Promise<TeamMapData> {
   const base = { open: window.open, start: window.start, end: window.end, serverNow: now };
   if (!window.open) return { ...base, members: [], sos: [] };
 
-  // Última posição de hoje (desde as 07:40) e de no máximo 30 min atrás.
+  // Última posição de hoje (desde o início do horário) e de no máximo 30 min atrás.
   const since = new Date(Math.max(window.start, now - LOCATION_MAX_AGE_MS));
   const [rows, help] = await Promise.all([
     prisma.userLocation.findMany({ where: { updatedAt: { gte: since } } }),

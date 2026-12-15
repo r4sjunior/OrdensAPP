@@ -21,7 +21,7 @@ function distanceM(a: MyLocation, b: MyLocation) {
 }
 
 // Compartilha a localização com o mapa da equipe enquanto o app está aberto,
-// só das 07:40 às 20:00. Fora do horário o GPS nem é ligado.
+// só no horário do APOIO DROP (seg–sex 08–18h, sáb/dom 08–17h). Fora do horário o GPS nem é ligado.
 export default function LocationShare() {
   useEffect(() => {
     if (!("geolocation" in navigator)) return;

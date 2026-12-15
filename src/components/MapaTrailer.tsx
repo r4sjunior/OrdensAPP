@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { MAPA_SONG, playSong } from "@/lib/chiptune";
 import { pixelFont } from "@/lib/pixelFont";
-import { APOIO_END, APOIO_START } from "@/lib/apoioHours";
 import { C, Pixels, Sprite, TECH_FRAMES, lerp, pixelLine, prog, techPalette, type Rect } from "./CampaignTrailer";
 
 // Vídeo 8-bit da votação do mapa da equipe (mesmos técnicos da chamada da Caixinha).
@@ -325,7 +324,7 @@ export function MapaFrame({ t, votedCount, eligibleCount }: { t: number; votedCo
             </span>
           )}
           <p className={caption} style={{ bottom: "2%" }}>
-            SÓ DAS {APOIO_START} ÀS {APOIO_END}, COM O APP ABERTO
+            SEG A SEX 08:00–18:00, SÁB E DOM 08:00–17:00, COM O APP ABERTO
           </p>
         </>
       )}

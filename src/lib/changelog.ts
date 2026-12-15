@@ -7,6 +7,8 @@ export type Update = {
 };
 
 export const UPDATES: Update[] = [
+  { date: "2026-12-15", text: "SOS Drop e mapa da equipe: seg a sex 08:00–18:00, sáb e dom 08:00–17:00" },
+  { date: "2026-12-15", text: "Botão SOS agora é flutuante: arraste para onde não atrapalhar 🆘" },
   { date: "2026-12-15", text: "Escala: cadastre nome e sobrenome no Perfil e o topo avisa se você trabalha ou está de folga hoje 📅" },
   { date: "2026-12-15", text: "Rose: escala de dezembro (14/12 a 04/01) atualizada" },
   { date: "2026-12-15", text: "Teste de rede: velocidade medida no fast.com (servidor em Natal) e/ou na Cloudflare, à sua escolha" },

@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { HelpView } from "@/lib/apoio";
 import { HELP_ON_THE_WAY_SONG, playSong, sharedAudio, siren, unlockAudio } from "@/lib/chiptune";
 import { ensurePushSubscription, isIosBrowser, pushStatus, type PushStatus } from "@/lib/pushClient";
-import { APOIO_END, APOIO_START, apoioWindow } from "@/lib/apoioHours";
+import { APOIO_HORARIO, apoioHoje, apoioWindow } from "@/lib/apoioHours";
 
 // APOIO DROP: botão vermelho fixo para pedir ajuda com a localização do GPS, alerta
 // em tela cheia para todos (sirene só nos primeiros 30s, depois só visual) e aviso
@@ -147,7 +147,76 @@ function getPosition(): Promise<GeolocationPosition> {
   });
 }
 
+// Botão flutuante: o técnico arrasta o SOS para onde não atrapalha (ex.: em cima do
+// "Copiar" da resoluta) e a posição fica salva no aparelho. Toque curto continua sendo clique.
+const POS_KEY = "apoio-drop-pos";
+
+function useFlutuante() {
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  const ini = useRef<{ px: number; py: number; x: number; y: number; l: number; t: number; w: number; h: number } | null>(null);
+  const arrastou = useRef(false);
+
+  const limitar = useCallback((x: number, y: number, b: { l: number; t: number; w: number; h: number }) => {
+    const m = 8;
+    return {
+      x: Math.min(Math.max(x, m - b.l), window.innerWidth - m - b.w - b.l),
+      y: Math.min(Math.max(y, m - b.t), window.innerHeight - m - b.h - b.t),
+    };
+  }, []);
+
+  useEffect(() => {
+    try {
+      const p = JSON.parse(localStorage.getItem(POS_KEY) ?? "null");
+      if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) setPos(p);
+    } catch {}
+  }, []);
+
+  const handlers = {
+    onPointerDown(e: React.PointerEvent<HTMLElement>) {
+      const r = e.currentTarget.getBoundingClientRect();
+      // Posição "de origem" do botão, sem o deslocamento atual.
+      ini.current = { px: e.clientX, py: e.clientY, x: pos.x, y: pos.y, l: r.left - pos.x, t: r.top - pos.y, w: r.width, h: r.height };
+      arrastou.current = false;
+    },
+    onPointerMove(e: React.PointerEvent<HTMLElement>) {
+      const i = ini.current;
+      if (!i) return;
+      const dx = e.clientX - i.px;
+      const dy = e.clientY - i.py;
+      if (!arrastou.current) {
+        if (Math.hypot(dx, dy) < 8) return;
+        arrastou.current = true;
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }
+      setPos(limitar(i.x + dx, i.y + dy, i));
+    },
+    onPointerUp() {
+      if (ini.current && arrastou.current) {
+        setPos((p) => {
+          localStorage.setItem(POS_KEY, JSON.stringify(p));
+          return p;
+        });
+      }
+      ini.current = null;
+    },
+    onPointerCancel() {
+      ini.current = null;
+    },
+    // Fim de um arraste não conta como toque no botão.
+    onClickCapture(e: React.MouseEvent) {
+      if (arrastou.current) {
+        e.preventDefault();
+        e.stopPropagation();
+        arrastou.current = false;
+      }
+    },
+  };
+  const style: React.CSSProperties = { transform: `translate(${pos.x}px, ${pos.y}px)`, transition: "none", touchAction: "none" };
+  return { handlers, style };
+}
+
 export default function ApoioDrop({ mapa = false }: { mapa?: boolean }) {
+  const flutuante = useFlutuante();
   const [requests, setRequests] = useState<HelpView[]>([]);
   const [offset, setOffset] = useState(0); // relógio do servidor - relógio do aparelho
   const [now, setNow] = useState(() => Date.now());
@@ -591,18 +660,22 @@ export default function ApoioDrop({ mapa = false }: { mapa?: boolean }) {
       {!mine && !inHours && (
         <button
           type="button"
-          onClick={() => window.alert(`O APOIO DROP funciona todos os dias das ${APOIO_START} às ${APOIO_END}.`)}
+          {...flutuante.handlers}
+          style={flutuante.style}
+          onClick={() => window.alert(`O APOIO DROP funciona ${APOIO_HORARIO}.`)}
           className="fixed bottom-[calc(1rem+var(--statusbar-h,0px))] right-4 z-[65] rounded-2xl bg-white/80 px-4 py-2 text-left font-display text-xs font-bold uppercase leading-tight tracking-wide text-inkSoft shadow-lg ring-1 ring-black/5 backdrop-blur"
         >
           🆘 SOS Drop
           <span className="block font-body text-[10px] font-normal normal-case tracking-normal">
-            {APOIO_START} às {APOIO_END}
+            {apoioHoje().start} às {apoioHoje().end}
           </span>
         </button>
       )}
       {!mine && inHours && (
         <button
           type="button"
+          {...flutuante.handlers}
+          style={flutuante.style}
           onClick={() => {
             setError(null);
             setModal("confirm");

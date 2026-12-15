@@ -5,7 +5,7 @@ import { listActiveHelp, toHelpView, whoIs } from "@/lib/apoio";
 import { pushToAll } from "@/lib/push";
 import { reverseGeocode } from "@/lib/geocode";
 import { publishApoio } from "@/lib/realtime";
-import { APOIO_END, APOIO_START, apoioWindow } from "@/lib/apoioHours";
+import { APOIO_HORARIO, apoioWindow } from "@/lib/apoioHours";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
 
   if (!apoioWindow().open) {
     return NextResponse.json(
-      { error: `O APOIO DROP funciona todos os dias das ${APOIO_START} às ${APOIO_END}.` },
+      { error: `O APOIO DROP funciona ${APOIO_HORARIO}.` },
       { status: 403 }
     );
   }

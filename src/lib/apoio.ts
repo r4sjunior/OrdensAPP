@@ -62,7 +62,7 @@ export function toHelpView(r: HelpRow, viewerId: string): HelpView {
   };
 }
 
-// Pedidos abertos (só dentro do horário de hoje: às 20:00 expiram) + os atendidos
+// Pedidos abertos (só dentro do horário de hoje: expiram no fim dele) + os atendidos
 // há pouco (para o aviso "ajuda a caminho").
 export async function listActiveHelp(viewerId: string): Promise<HelpView[]> {
   const now = Date.now();
