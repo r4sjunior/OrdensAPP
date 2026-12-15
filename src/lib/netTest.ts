@@ -1,6 +1,8 @@
 // Teste de rede feito pelo navegador do aparelho conectado à rede do cliente.
 // O navegador não manda ICMP nem controla pacotes: ping, perda e MTU são medidos por
-// requisições HTTP curtas. Download/upload são medidos nos servidores de speed test da Cloudflare (o Speedtest da Ookla não pode ser acionado de outro site) e preenchem os campos de velocidade, e o traceroute mostra só até qual ponto da rede o tráfego chega.
+// requisições HTTP curtas; a "rota" mostra só até qual datacenter o tráfego chega.
+// Download/upload usam os servidores de speed test da Cloudflare (o Speedtest da Ookla
+// não pode ser acionado de outro site) e preenchem os campos de velocidade do formulário.
 
 const CF = "https://speed.cloudflare.com";
 
@@ -151,8 +153,7 @@ export type NetResult = { texto: string; down: number | null; up: number | null 
 export async function runNetTest(onStep: (key: string) => void): Promise<NetResult> {
   const L: string[] = ["RELATÓRIO DE TESTE DE REDE"];
 
-  // Tipo de conexão (Chrome no Android informa; iPhone não). A intensidade em dBm
-  // nenhum navegador expõe: o técnico digita no formulário.
+  // Tipo de conexão (o Chrome no Android informa; o iPhone não).
   const con = (navigator as Navigator & { connection?: { type?: string } }).connection?.type;
   if (con === "wifi") L.push("CONEXÃO DO APARELHO: Wi-Fi");
   else if (con === "cellular") L.push("CONEXÃO DO APARELHO: DADOS MÓVEIS (teste não reflete a rede do cliente)");
