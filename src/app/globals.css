@@ -6,6 +6,19 @@
   html,
   body {
     height: 100%;
+    /* Nada estoura para o lado em telas pequenas (clip não quebra o header sticky). */
+    overflow-x: clip;
+  }
+
+  img,
+  video,
+  canvas,
+  svg {
+    max-width: 100%;
+  }
+
+  pre {
+    overflow-wrap: anywhere;
   }
 
   body {
@@ -43,6 +56,13 @@
 }
 
 @layer components {
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
   .ruled {
     background-image: repeating-linear-gradient(
       to bottom,

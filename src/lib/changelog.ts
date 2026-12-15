@@ -7,6 +7,7 @@ export type Update = {
 };
 
 export const UPDATES: Update[] = [
+  { date: "2026-12-15", text: "Resoluta: botão de teste de rede gera relatório (ping, jitter, perda, DNS, MTU, IPv4/IPv6, bufferbloat, velocidade) direto no texto" },
   { date: "2026-12-14", text: "Nova Resoluta no topo: preencha com toques e copie o texto pronto, com localização e coordenadas" },
   { date: "2026-12-14", text: "Botão Anulei: conte suas OS anuladas e confira o Pódio das Anuladas (cuidado com a bruxa 🧹)" },
 ];

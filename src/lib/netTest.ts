@@ -1,0 +1,231 @@
+// Teste de rede feito pelo navegador do aparelho conectado à rede do cliente.
+// O navegador não manda ICMP nem controla pacotes: ping, perda e MTU são medidos por
+// requisições HTTP curtas. Download/upload são medidos nos servidores de speed test da Cloudflare (o Speedtest da Ookla não pode ser acionado de outro site) e preenchem os campos de velocidade, e o traceroute mostra só até qual ponto da rede o tráfego chega.
+
+const CF = "https://speed.cloudflare.com";
+
+export type NetStep = { key: string; label: string };
+export const NET_STEPS: NetStep[] = [
+  { key: "ping", label: "Ping contínuo" },
+  { key: "dns", label: "DNS" },
+  { key: "ip", label: "IPv4 / IPv6" },
+  { key: "mtu", label: "MTU" },
+  { key: "http", label: "HTTP / HTTPS" },
+  { key: "rota", label: "Rota" },
+  { key: "bloat", label: "Download + Bufferbloat" },
+  { key: "up", label: "Upload" },
+];
+
+const now = () => performance.now();
+const bust = () => `${Date.now()}${Math.random().toString(36).slice(2, 8)}`;
+
+async function timed(url: string, init: RequestInit = {}, timeout = 2500): Promise<number | null> {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), timeout);
+  const t0 = now();
+  try {
+    const r = await fetch(url, { cache: "no-store", ...init, signal: ctrl.signal });
+    if (init.mode !== "no-cors" && !r.ok) return null;
+    await r.arrayBuffer().catch(() => null);
+    return now() - t0;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+const pingOnce = () => timed(`${CF}/__down?bytes=0&r=${bust()}`);
+
+type PingStats = { enviados: number; perdidos: number; min: number; med: number; max: number; jitter: number };
+
+function stats(rtts: (number | null)[]): PingStats | null {
+  const ok = rtts.filter((v): v is number => v != null);
+  if (!ok.length) return null;
+  let jit = 0;
+  for (let i = 1; i < ok.length; i++) jit += Math.abs(ok[i] - ok[i - 1]);
+  return {
+    enviados: rtts.length,
+    perdidos: rtts.length - ok.length,
+    min: Math.min(...ok),
+    med: ok.reduce((a, b) => a + b, 0) / ok.length,
+    max: Math.max(...ok),
+    jitter: ok.length > 1 ? jit / (ok.length - 1) : 0,
+  };
+}
+
+async function pingSerie(n: number, gap = 150) {
+  const out: (number | null)[] = [];
+  for (let i = 0; i < n; i++) {
+    out.push(await pingOnce());
+    if (gap) await new Promise((r) => setTimeout(r, gap));
+  }
+  return out;
+}
+
+async function download(seconds: number) {
+  const ctrl = new AbortController();
+  let bytes = 0;
+  const t0 = now();
+  const fim = setTimeout(() => ctrl.abort(), seconds * 1000);
+  const stream = async () => {
+    while (!ctrl.signal.aborted) {
+      try {
+        const r = await fetch(`${CF}/__down?bytes=25000000&r=${bust()}`, { cache: "no-store", signal: ctrl.signal });
+        const reader = r.body?.getReader();
+        if (!reader) return;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          bytes += value.byteLength;
+        }
+      } catch {
+        return;
+      }
+    }
+  };
+  await Promise.all([stream(), stream(), stream(), stream()]);
+  clearTimeout(fim);
+  const s = (now() - t0) / 1000;
+  return bytes > 0 ? (bytes * 8) / s / 1e6 : null;
+}
+
+async function upload(seconds: number) {
+  const pedaco = new Uint8Array(2_000_000);
+  const limite = now() + seconds * 1000;
+  let bytes = 0;
+  const t0 = now();
+  const stream = async () => {
+    while (now() < limite) {
+      const ok = await timed(`${CF}/__up?r=${bust()}`, { method: "POST", body: pedaco }, 15000);
+      if (ok == null) return;
+      bytes += pedaco.byteLength;
+    }
+  };
+  await Promise.all([stream(), stream(), stream()]);
+  return bytes > 0 ? (bytes * 8) / ((now() - t0) / 1000) / 1e6 : null;
+}
+
+async function ipDe(url: string): Promise<string | null> {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 4000);
+  try {
+    const r = await fetch(url, { cache: "no-store", signal: ctrl.signal });
+    if (!r.ok) return null;
+    const j: { ip?: string } = await r.json();
+    return j.ip ?? null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+async function dnsDoH(nome: string): Promise<{ ms: number; ok: boolean } | null> {
+  const t0 = now();
+  try {
+    const r = await fetch(`https://cloudflare-dns.com/dns-query?name=${nome}&type=A`, {
+      headers: { accept: "application/dns-json" },
+      cache: "no-store",
+    });
+    const j: { Status?: number; Answer?: unknown[] } = await r.json();
+    return { ms: now() - t0, ok: j.Status === 0 && !!j.Answer?.length };
+  } catch {
+    return null;
+  }
+}
+
+function notaBufferbloat(extra: number) {
+  if (extra < 5) return "A+";
+  if (extra < 30) return "A";
+  if (extra < 60) return "B";
+  if (extra < 200) return "C";
+  if (extra < 400) return "D";
+  return "F";
+}
+
+const ms = (v: number) => `${Math.round(v)} ms`;
+
+export type NetResult = { texto: string; down: number | null; up: number | null };
+
+export async function runNetTest(onStep: (key: string) => void): Promise<NetResult> {
+  const L: string[] = ["RELATÓRIO DE TESTE DE REDE"];
+
+  // Ping contínuo, jitter e perda.
+  onStep("ping");
+  const idle = stats(await pingSerie(20));
+  if (idle) {
+    const perda = (idle.perdidos / idle.enviados) * 100;
+    L.push(`PING: mín ${ms(idle.min)} / méd ${ms(idle.med)} / máx ${ms(idle.max)}`);
+    L.push(`JITTER: ${ms(idle.jitter)}`);
+    L.push(`PERDA DE PACOTES: ${perda.toFixed(0)}% (${idle.perdidos}/${idle.enviados})`);
+  } else {
+    L.push("PING: sem resposta (sem conexão)");
+    L.push("PERDA DE PACOTES: 100%");
+    return { texto: L.join("\n"), down: null, up: null };
+  }
+
+  onStep("dns");
+  const dns = await Promise.all(["google.com", "youtube.com", "whatsapp.net"].map(dnsDoH));
+  const dnsOk = dns.filter((d) => d?.ok);
+  L.push(
+    dnsOk.length
+      ? `DNS: OK, resolvendo (${dnsOk.length}/${dns.length}) em ${ms(Math.max(...dnsOk.map((d) => d!.ms)))}`
+      : "DNS: FALHA na resolução de nomes"
+  );
+
+  onStep("ip");
+  const [v4, v6] = await Promise.all([ipDe("https://api.ipify.org?format=json"), ipDe("https://api6.ipify.org?format=json")]);
+  L.push(`IPv4: ${v4 ? "OK" : "indisponível"} / IPv6: ${v6 ? "OK" : "indisponível"}`);
+
+  // MTU: pacotes grandes passando sem travar indicam MTU sem problema.
+  onStep("mtu");
+  const tamanhos = [1400, 1472, 1500, 9000];
+  const mtu = await Promise.all(
+    tamanhos.map((b) => timed(`${CF}/__up?r=${bust()}`, { method: "POST", body: new Uint8Array(b) }, 5000))
+  );
+  const mtuOk = mtu.every((v) => v != null);
+  L.push(`MTU: ${mtuOk ? "OK, pacotes grandes (até 9000 bytes) trafegando" : "ATENÇÃO, falha com pacotes grandes"}`);
+
+  onStep("http");
+  const sites = ["https://www.google.com", "https://www.youtube.com", "https://web.whatsapp.com", "https://www.netflix.com"];
+  const http = await Promise.all(sites.map((s) => timed(`${s}/favicon.ico?r=${bust()}`, { mode: "no-cors" }, 6000)));
+  const httpOk = http.filter((v) => v != null).length;
+  L.push(`HTTP/HTTPS: ${httpOk}/${sites.length} sites acessíveis (Google, YouTube, WhatsApp, Netflix)`);
+
+  onStep("rota");
+  try {
+    const t = await (await fetch(`${CF}/cdn-cgi/trace?r=${bust()}`, { cache: "no-store" })).text();
+    const colo = /colo=(\w+)/.exec(t)?.[1];
+    L.push(`ROTA: tráfego chegando ao datacenter ${colo ?? "?"} em ${ms(idle.min)}`);
+  } catch {
+    L.push("ROTA: não foi possível identificar");
+  }
+
+  // Bufferbloat: ping enquanto a rede está carregada por um download.
+  onStep("bloat");
+  const sobCarga: (number | null)[] = [];
+  let medindo = true;
+  const pingLoop = (async () => {
+    await new Promise((r) => setTimeout(r, 1500));
+    while (medindo) {
+      sobCarga.push(await pingOnce());
+      await new Promise((r) => setTimeout(r, 200));
+    }
+  })();
+  const down = await download(8);
+  medindo = false;
+  await pingLoop;
+  const carga = stats(sobCarga);
+  onStep("up");
+  const up = await upload(6);
+  if (down != null && carga) {
+    const extra = Math.max(0, carga.med - idle.med);
+    L.push(`BUFFERBLOAT: nota ${notaBufferbloat(extra)} (+${Math.round(extra)} ms sob carga)`);
+  } else {
+    L.push("BUFFERBLOAT: não foi possível medir");
+  }
+
+  const arred = (v: number | null) => (v == null ? null : v >= 100 ? Math.round(v) : Math.round(v * 10) / 10);
+  return { texto: L.join("\n"), down: arred(down), up: arred(up) };
+}

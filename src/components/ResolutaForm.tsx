@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { NET_STEPS, runNetTest } from "@/lib/netTest";
 
 // Resoluta: o técnico preenche com toques (frases prontas e marcações) e copia o texto
 // inteiro, já com a localização e as coordenadas no final. O rascunho fica salvo no aparelho.
@@ -28,18 +29,14 @@ type Form = {
   cliTvWifi: Mark;
   cliTvCabo: Mark;
   cliOutros: string;
-  // Dispositivos do técnico
-  tecPc: Mark;
-  tecPcFast: Mark;
-  tecPcGiga: Mark;
-  tecCel: Mark;
-  tecCelDual: Mark;
-  tecCel24: Mark;
-  tecOutros: string;
   // Cobertura
   cobertura: "" | "ok" | "nao";
   alterarRouter: Mark;
   orient: boolean[];
+  // Relatório do teste de rede + velocidade (preenchida pelo teste, editável)
+  relatorio: string;
+  ooklaDown: string;
+  ooklaUp: string;
 };
 
 const ORIENTACOES = [
@@ -69,19 +66,15 @@ const EMPTY: Form = {
   cliTvWifi: false,
   cliTvCabo: false,
   cliOutros: "",
-  tecPc: false,
-  tecPcFast: false,
-  tecPcGiga: false,
-  tecCel: false,
-  tecCelDual: false,
-  tecCel24: false,
-  tecOutros: "",
   cobertura: "",
   alterarRouter: false,
   orient: ORIENTACOES.map(() => true),
+  relatorio: "",
+  ooklaDown: "",
+  ooklaUp: "",
 };
 
-const TECS = ["FTTH", "HFC", "GPON", "RÁDIO"];
+const TECS = ["FTTH", "HFC"];
 
 const SUGESTOES: Record<"problema" | "constatado" | "causa" | "resolucao" | "final", string[]> = {
   problema: [
@@ -91,6 +84,7 @@ const SUGESTOES: Record<"problema" | "constatado" | "causa" | "resolucao" | "fin
     "Cliente informa Wi-Fi não alcança todos os cômodos",
     "Cliente informa sem sinal de TV",
     "Cliente solicita mudança de ponto",
+    "Troca de ONT devido a upgrade de velocidade",
   ],
   constatado: [
     "ONT down, sinal LOS",
@@ -164,10 +158,6 @@ function buildText(f: Form, loc: Loc | null) {
 
   out.push(
     [
-      "TÉCNICO",
-      `${box(f.tecPc)} COMPUTADOR ${box(f.tecPcFast)} FAST, ${box(f.tecPcGiga)} GIGA`,
-      `${box(f.tecCel)} SMARTPHONE, ${box(f.tecCelDual)} DUAL, ${box(f.tecCel24)} APENAS 2.4GHz`,
-      `${box(!!f.tecOutros.trim())} OUTROS: ${f.tecOutros.trim()}`,
       `COBERTURA DA REDE WI-FI: ${box(f.cobertura === "ok")} OK ${box(f.cobertura === "nao")} NÃO`,
       `${box(f.alterarRouter)} ALTERAR O LOCAL DO ROUTER`,
     ].join("\n")
@@ -175,6 +165,15 @@ function buildText(f: Form, loc: Loc | null) {
 
   const orient = ORIENTACOES.filter((_, i) => f.orient[i]);
   if (orient.length) out.push(orient.join("\n"));
+
+  const down = f.ooklaDown.trim().replace(",", ".");
+  const up = f.ooklaUp.trim().replace(",", ".");
+  const ookla =
+    down || up ? `DOWNLOAD: ${down ? `${down} Mbps` : "-"} / UPLOAD: ${up ? `${up} Mbps` : "-"}` : "";
+  if (f.relatorio.trim() || ookla) {
+    const rel = f.relatorio.trim() || "RELATÓRIO DE TESTE DE REDE";
+    out.push([rel, ookla].filter(Boolean).join("\n"));
+  }
 
   if (loc) {
     const c = `${loc.lat.toFixed(6)}, ${loc.lng.toFixed(6)}`;
@@ -196,7 +195,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      className={`rounded-full px-3 py-1.5 text-xs transition active:scale-95 ${
+      className={`max-w-full break-words rounded-full px-3 py-1.5 text-left text-xs transition active:scale-95 ${
         on ? "bg-ink font-semibold text-white shadow-sm" : "bg-white/70 text-inkSoft ring-1 ring-line hover:text-ink"
       }`}
     >
@@ -240,6 +239,7 @@ export default function ResolutaForm() {
   const [loc, setLoc] = useState<Loc | null>(null);
   const [locStatus, setLocStatus] = useState<"idle" | "busy" | "erro">("idle");
   const [copied, setCopied] = useState(false);
+  const [teste, setTeste] = useState<string | null>(null); // etapa do teste em andamento
 
   // Rascunho salvo no aparelho.
   useEffect(() => {
@@ -247,6 +247,7 @@ export default function ResolutaForm() {
       const raw = localStorage.getItem(DRAFT_KEY);
       if (raw) {
         const d = { ...EMPTY, ...JSON.parse(raw) };
+        if (!TECS.includes(d.tec)) d.tec = EMPTY.tec;
         setF({ ...d, cliPc: !!d.cliPc, cliCel: !!d.cliCel, cliTv: !!d.cliTv });
       }
     } catch {
@@ -293,6 +294,24 @@ export default function ResolutaForm() {
       () => setLocStatus("erro"),
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
     );
+  }
+
+  async function testarRede() {
+    if (teste) return;
+    setTeste(NET_STEPS[0].key);
+    try {
+      const r = await runNetTest(setTeste);
+      setF((cur) => ({
+        ...cur,
+        relatorio: r.texto,
+        ooklaDown: r.down != null ? String(r.down).replace(".", ",") : cur.ooklaDown,
+        ooklaUp: r.up != null ? String(r.up).replace(".", ",") : cur.ooklaUp,
+      }));
+    } catch {
+      set("relatorio", "RELATÓRIO DE TESTE DE REDE\nTeste interrompido, tente de novo.");
+    } finally {
+      setTeste(null);
+    }
   }
 
   const texto = useMemo(() => buildText(f, loc), [f, loc]);
@@ -342,7 +361,7 @@ export default function ResolutaForm() {
               </Chip>
             ))}
             <input
-              className="field ml-auto w-28 text-center font-mono"
+              className="field ml-auto w-24 shrink-0 text-center font-mono sm:w-28"
               inputMode="decimal"
               placeholder="-21"
               value={f.sinal}
@@ -366,7 +385,7 @@ export default function ResolutaForm() {
             </label>
             <input
               id="sinal-final"
-              className="field w-28 text-center font-mono font-semibold"
+              className="field w-24 shrink-0 text-center font-mono font-semibold sm:w-28"
               inputMode="decimal"
               placeholder="-19"
               value={f.sinalFinal}
@@ -398,19 +417,6 @@ export default function ResolutaForm() {
         </div>
         <input className="field" placeholder="Outros (opcional)" value={f.cliOutros} onChange={(e) => set("cliOutros", e.target.value)} />
 
-        <h2 className="pt-2 text-xs font-semibold uppercase tracking-wide text-inkSoft">Técnico</h2>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Chip on={f.tecPc} onClick={() => set("tecPc", !f.tecPc)}>COMPUTADOR</Chip>
-          <Chip on={f.tecPcFast} onClick={() => set("tecPcFast", !f.tecPcFast)}>FAST</Chip>
-          <Chip on={f.tecPcGiga} onClick={() => set("tecPcGiga", !f.tecPcGiga)}>GIGA</Chip>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Chip on={f.tecCel} onClick={() => set("tecCel", !f.tecCel)}>SMARTPHONE</Chip>
-          <Chip on={f.tecCelDual} onClick={() => set("tecCelDual", !f.tecCelDual)}>DUAL</Chip>
-          <Chip on={f.tecCel24} onClick={() => set("tecCel24", !f.tecCel24)}>APENAS 2.4GHz</Chip>
-        </div>
-        <input className="field" placeholder="Outros (opcional)" value={f.tecOutros} onChange={(e) => set("tecOutros", e.target.value)} />
-
         <div className="flex flex-wrap items-center gap-1.5 pt-2">
           <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-inkSoft">Cobertura Wi-Fi:</span>
           <Chip on={f.cobertura === "ok"} onClick={() => set("cobertura", f.cobertura === "ok" ? "" : "ok")}>OK</Chip>
@@ -434,6 +440,63 @@ export default function ResolutaForm() {
         ))}
       </div>
 
+      <div className="card space-y-3 p-4 sm:p-6">
+        <div>
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-inkSoft">Teste de rede</h2>
+          <p className="text-xs text-inkSoft">
+            Conecte o celular na rede do cliente. Um toque faz tudo: ping, jitter, perda, DNS, MTU, IPv4/IPv6, bufferbloat, download/upload, HTTP/HTTPS e rota (~40 s), e o relatório entra na resoluta.
+          </p>
+        </div>
+        <button type="button" onClick={testarRede} disabled={!!teste} className="btn-ghost w-full py-3 font-semibold text-ink">
+          {teste
+            ? `⏳ ${NET_STEPS.find((x) => x.key === teste)?.label ?? "Testando"}… (${NET_STEPS.findIndex((x) => x.key === teste) + 1}/${NET_STEPS.length})`
+            : f.relatorio
+              ? "🔁 Refazer teste de rede"
+              : "📶 Gerar relatório de rede"}
+        </button>
+        <div>
+          <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wide text-inkSoft">Velocidade (preenchida pelo teste)</span>
+            <a
+              href="https://www.speedtest.net/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs font-medium text-stamp underline underline-offset-2"
+            >
+              Conferir no Speedtest (Ookla) ↗
+            </a>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              className="field min-w-0 font-mono"
+              inputMode="decimal"
+              placeholder="Download Mbps"
+              aria-label="Download em Mbps"
+              value={f.ooklaDown}
+              onChange={(e) => set("ooklaDown", e.target.value)}
+            />
+            <input
+              className="field min-w-0 font-mono"
+              inputMode="decimal"
+              placeholder="Upload Mbps"
+              aria-label="Upload em Mbps"
+              value={f.ooklaUp}
+              onChange={(e) => set("ooklaUp", e.target.value)}
+            />
+          </div>
+        </div>
+        {f.relatorio && (
+          <div className="flex items-start gap-2">
+            <pre className="min-w-0 flex-1 whitespace-pre-wrap break-words rounded-2xl bg-paper p-3 font-mono text-xs leading-relaxed text-ink ring-1 ring-black/5">
+              {f.relatorio}
+            </pre>
+            <button type="button" onClick={() => set("relatorio", "")} className="btn-ghost shrink-0 px-2 py-1 text-xs" aria-label="Remover relatório">
+              ✕
+            </button>
+          </div>
+        )}
+      </div>
+
       <div className="card space-y-2 p-4 sm:p-6">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-inkSoft">Localização</h2>
@@ -442,7 +505,7 @@ export default function ResolutaForm() {
           </button>
         </div>
         {loc ? (
-          <p className="text-sm text-ink">
+          <p className="break-words text-sm text-ink">
             {loc.endereco ?? "Buscando endereço…"}
             <br />
             <span className="font-mono text-xs text-inkSoft">
@@ -461,7 +524,7 @@ export default function ResolutaForm() {
 
       <div className="card p-4 sm:p-6">
         <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-inkSoft">Prévia</h2>
-        <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-2xl bg-paper p-3 font-mono text-xs leading-relaxed text-ink ring-1 ring-black/5">
+        <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-2xl bg-paper p-3 font-mono text-xs leading-relaxed text-ink ring-1 ring-black/5">
           {texto}
         </pre>
       </div>

@@ -21,8 +21,8 @@ export default async function NavBar({ active }: { active: "dashboard" | "extrat
     // os alertas `fixed` (SOS, sorteio) dentro dele.
     <header className="sticky top-0 z-[60] border-b border-black/5 shadow-[0_1px_12px_rgb(26_35_38/0.05)]">
       <div className="absolute inset-0 -z-10 bg-white/70 backdrop-blur-xl" aria-hidden />
-      <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
-        <div className="flex items-center gap-4 sm:gap-8">
+      <div className="mx-auto flex max-w-3xl items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-6 sm:py-4">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-8">
           {mapa === "rejected" ? (
             // Equipe rejeitou o mapa: o logo volta a ser só o logo.
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-stamp to-stampDark font-display text-xs font-bold text-white shadow-md shadow-stamp/30 max-[379px]:hidden">
@@ -43,7 +43,7 @@ export default async function NavBar({ active }: { active: "dashboard" | "extrat
               </span>
             </Link>
           )}
-          <nav className="flex items-center gap-1 text-sm sm:gap-2 [&>a]:rounded-xl [&>a]:px-2 [&>a]:py-1.5 [&>a]:transition sm:[&>a]:px-3">
+          <nav className="no-scrollbar flex min-w-0 items-center gap-0.5 overflow-x-auto text-sm [&>a]:shrink-0 sm:gap-2 [&>a]:rounded-xl [&>a]:px-2 [&>a]:py-1.5 [&>a]:transition sm:[&>a]:px-3">
             <Link
               href="/rose"
               className={`flex items-center gap-1.5 whitespace-nowrap ${
@@ -100,7 +100,7 @@ export default async function NavBar({ active }: { active: "dashboard" | "extrat
           </nav>
         </div>
 
-        <div className="flex items-center gap-3 sm:gap-4">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-4">
           <OnlineBadge />
           <LiveDraw />
           <ApoioDrop mapa={mapa === "approved"} />
@@ -122,7 +122,7 @@ export default async function NavBar({ active }: { active: "dashboard" | "extrat
             </Link>
           )}
           <SignOutButton redirectUrl="/">
-            <button type="button" className="btn-ghost px-3 py-2 text-xs sm:px-4 sm:text-sm">
+            <button type="button" className="btn-ghost px-2.5 py-2 text-xs sm:px-4 sm:text-sm">
               Sair
             </button>
           </SignOutButton>
