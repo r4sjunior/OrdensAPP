@@ -34,7 +34,7 @@ export function hojeNatal(d = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Fortaleza" }).format(d);
 }
 
-function diaDe(coluna: string, iso: string): DiaEscala {
+export function diaDe(coluna: string, iso: string): DiaEscala {
   const i = Math.round((Date.parse(`${iso}T12:00:00Z`) - Date.parse(`${ESCALA_INICIO}T12:00:00Z`)) / 86400000);
   if (i < 0 || i >= ESCALA_DIAS) return null;
   const c = ESCALA[coluna]?.[i];
@@ -43,7 +43,7 @@ function diaDe(coluna: string, iso: string): DiaEscala {
   return c && HORARIO[c] ? { tipo: "trabalho", horario: HORARIO[c] } : null;
 }
 
-const somaDia = (iso: string, n: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+export const somaDia = (iso: string, n: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 
 export type StatusEscala =
   | { estado: "sem-nome" }
@@ -59,4 +59,12 @@ export function statusEscala(nome: string | null | undefined, agora = new Date()
   const d = diaDe(coluna, hoje);
   if (!d) return { estado: "fora", coluna };
   return { estado: "ok", coluna, hoje: d, amanha: diaDe(coluna, somaDia(hoje, 1)) };
+}
+
+// Todos os dias da escala de um técnico, para a janela "minha escala".
+export function escalaCompleta(coluna: string): { iso: string; dia: DiaEscala }[] {
+  return Array.from({ length: ESCALA_DIAS }, (_, i) => {
+    const iso = somaDia(ESCALA_INICIO, i);
+    return { iso, dia: diaDe(coluna, iso) };
+  });
 }
