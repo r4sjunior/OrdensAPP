@@ -12,7 +12,7 @@ const CF = "https://speed.cloudflare.com";
 // só as URLs. Os servidores de teste da Netflix aceitam requisições de qualquer site. O token é o
 // público que está no código do fast.com; se a Netflix trocar, o teste usa a Cloudflare até atualizar.
 const FAST_TOKEN = "YXNkZmFzZGxmbnNkYWZoYXNkZmhrYWxm";
-const FAST_API = `https://api.fast.com/netflix/speedtest?https=true&token=${FAST_TOKEN}&urlCount=5`;
+const FAST_API = `https://api.fast.com/netflix/speedtest?https=true&token=${FAST_TOKEN}&urlCount=10`;
 const FAST_URL = /^https:\/\/[a-z0-9.-]+\.nflxvideo\.net\/speedtest\?/;
 
 function fastTargets(): Promise<string[]> {
@@ -263,7 +263,11 @@ export async function runNetTest(onStep: (key: string) => void, servidores: Serv
 
   // Velocidade nos servidores escolhidos. O bufferbloat (ping na Cloudflare) é medido durante o
   // download do primeiro servidor. Os campos do formulário recebem o 1º servidor que funcionar.
-  const fast = servidores.fast ? await fastTargets() : [];
+  // A lista do fast.com mistura cidades (nat001 = Natal, pav001 = Pau dos Ferros, jdo001 = Juazeiro
+  // do Norte, for002 = Fortaleza...). Usa só os de Natal; sem nenhum de Natal, usa a lista toda.
+  const todosFast = servidores.fast ? await fastTargets() : [];
+  const natal = todosFast.filter((u) => /-nat\d+-/.test(new URL(u).hostname));
+  const fast = natal.length ? natal : todosFast;
   const ordem: ("fast" | "cf")[] = [];
   if (servidores.fast && fast.length) ordem.push("fast");
   if (servidores.cf || !ordem.length) ordem.push("cf");
@@ -301,7 +305,7 @@ export async function runNetTest(onStep: (key: string) => void, servidores: Serv
         : await upload(6, () => `${CF}/__up?r=${bust()}`);
     const nome =
       srv === "fast"
-        ? `FAST.COM (servidor Netflix ${new URL(fast[0]).hostname.split(".")[0]})`
+        ? `FAST.COM (servidor Netflix${natal.length ? " em Natal" : ""} ${new URL(fast[0]).hostname.split(".")[0]})`
         : `CLOUDFLARE (datacenter ${colo ?? "?"})`;
     L.push(`${nome}: download ${mbps(down)} / upload ${mbps(up)}`);
     // fast.com marcado sozinho e falhou: mede na Cloudflare para não ficar sem velocidade.
