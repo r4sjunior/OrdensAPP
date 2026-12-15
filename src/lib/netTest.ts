@@ -151,6 +151,13 @@ export type NetResult = { texto: string; down: number | null; up: number | null 
 export async function runNetTest(onStep: (key: string) => void): Promise<NetResult> {
   const L: string[] = ["RELATÓRIO DE TESTE DE REDE"];
 
+  // Tipo de conexão (Chrome no Android informa; iPhone não). A intensidade em dBm
+  // nenhum navegador expõe: o técnico digita no formulário.
+  const con = (navigator as Navigator & { connection?: { type?: string } }).connection?.type;
+  if (con === "wifi") L.push("CONEXÃO DO APARELHO: Wi-Fi");
+  else if (con === "cellular") L.push("CONEXÃO DO APARELHO: DADOS MÓVEIS (teste não reflete a rede do cliente)");
+  else if (con === "ethernet") L.push("CONEXÃO DO APARELHO: cabo de rede");
+
   // Ping contínuo, jitter e perda.
   onStep("ping");
   const idle = stats(await pingSerie(20));

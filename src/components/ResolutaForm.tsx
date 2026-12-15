@@ -37,6 +37,9 @@ type Form = {
   relatorio: string;
   ooklaDown: string;
   ooklaUp: string;
+  // Intensidade do sinal Wi-Fi (o navegador não lê: o técnico digita o que o celular mostra)
+  wifiDbm: string;
+  wifiBanda: "" | "2.4GHz" | "5GHz";
 };
 
 const ORIENTACOES = [
@@ -72,6 +75,8 @@ const EMPTY: Form = {
   relatorio: "",
   ooklaDown: "",
   ooklaUp: "",
+  wifiDbm: "",
+  wifiBanda: "",
 };
 
 const TECS = ["FTTH", "HFC"];
@@ -134,6 +139,14 @@ function sinalFmt(s: string) {
   return /^\d/.test(t) ? `-${t}` : t;
 }
 
+// Classificação do sinal Wi-Fi: até -60 dBm bom, até -70 regular, abaixo disso ruim.
+function wifiInfo(raw: string): { dbm: number; nivel: "BOM" | "REGULAR" | "RUIM" } | null {
+  const t = sinalFmt(raw);
+  const dbm = Number(t);
+  if (!t || !Number.isFinite(dbm) || dbm >= 0 || dbm < -100) return null;
+  return { dbm, nivel: dbm >= -60 ? "BOM" : dbm >= -70 ? "REGULAR" : "RUIM" };
+}
+
 function buildText(f: Form, loc: Loc | null) {
   const linhas: string[] = [];
   const sinal = sinalFmt(f.sinal);
@@ -170,9 +183,11 @@ function buildText(f: Form, loc: Loc | null) {
   const up = f.ooklaUp.trim().replace(",", ".");
   const ookla =
     down || up ? `DOWNLOAD: ${down ? `${down} Mbps` : "-"} / UPLOAD: ${up ? `${up} Mbps` : "-"}` : "";
-  if (f.relatorio.trim() || ookla) {
+  const w = wifiInfo(f.wifiDbm);
+  const wifi = w ? `SINAL WI-FI: ${w.dbm} dBm${f.wifiBanda ? ` (${f.wifiBanda})` : ""} - ${w.nivel}` : "";
+  if (f.relatorio.trim() || ookla || wifi) {
     const rel = f.relatorio.trim() || "RELATÓRIO DE TESTE DE REDE";
-    out.push([rel, ookla].filter(Boolean).join("\n"));
+    out.push([rel, ookla, wifi].filter(Boolean).join("\n"));
   }
 
   if (loc) {
@@ -314,6 +329,7 @@ export default function ResolutaForm() {
     }
   }
 
+  const wifiNivel = wifiInfo(f.wifiDbm);
   const texto = useMemo(() => buildText(f, loc), [f, loc]);
 
   async function copiar() {
@@ -444,7 +460,7 @@ export default function ResolutaForm() {
         <div>
           <h2 className="text-xs font-semibold uppercase tracking-wide text-inkSoft">Teste de rede</h2>
           <p className="text-xs text-inkSoft">
-            Conecte o celular na rede do cliente. Um toque faz tudo: ping, jitter, perda, DNS, MTU, IPv4/IPv6, bufferbloat, download/upload, HTTP/HTTPS e rota (~40 s), e o relatório entra na resoluta.
+            Conecte o celular na rede do cliente. Um toque faz tudo: ping, jitter, perda, DNS, MTU, IPv4/IPv6, bufferbloat, download/upload, HTTP/HTTPS e rota (~40 s), e o relatório entra na resoluta junto com o sinal Wi-Fi.
           </p>
         </div>
         <button type="button" onClick={testarRede} disabled={!!teste} className="btn-ghost w-full py-3 font-semibold text-ink">
@@ -484,6 +500,40 @@ export default function ResolutaForm() {
               onChange={(e) => set("ooklaUp", e.target.value)}
             />
           </div>
+        </div>
+        <div>
+          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-inkSoft">Sinal Wi-Fi (dBm)</span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <input
+              className="field w-24 shrink-0 text-center font-mono"
+              inputMode="decimal"
+              placeholder="-55"
+              aria-label="Intensidade do sinal Wi-Fi em dBm"
+              value={f.wifiDbm}
+              onChange={(e) => set("wifiDbm", e.target.value)}
+            />
+            {(["2.4GHz", "5GHz"] as const).map((b) => (
+              <Chip key={b} on={f.wifiBanda === b} onClick={() => set("wifiBanda", f.wifiBanda === b ? "" : b)}>
+                {b}
+              </Chip>
+            ))}
+            {wifiNivel && (
+              <span
+                className={`ml-auto rounded-full px-3 py-1 text-xs font-bold ${
+                  wifiNivel.nivel === "BOM"
+                    ? "bg-green-100 text-green-800"
+                    : wifiNivel.nivel === "REGULAR"
+                      ? "bg-amber-100 text-amber-800"
+                      : "bg-red-100 text-red-700"
+                }`}
+              >
+                {wifiNivel.nivel === "BOM" ? "🟢 Bom" : wifiNivel.nivel === "REGULAR" ? "🟡 Regular" : "🔴 Ruim"}
+              </span>
+            )}
+          </div>
+          <p className="mt-1 text-[11px] text-inkSoft">
+            Veja no celular em Wi-Fi › rede conectada (ou app WiFiman). Bom: até -60 · Regular: -61 a -70 · Ruim: abaixo de -70.
+          </p>
         </div>
         {f.relatorio && (
           <div className="flex items-start gap-2">
