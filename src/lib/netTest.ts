@@ -1,10 +1,52 @@
 // Teste de rede feito pelo navegador do aparelho conectado à rede do cliente.
 // O navegador não manda ICMP nem controla pacotes: ping, perda e MTU são medidos por
 // requisições HTTP curtas; a "rota" mostra só até qual datacenter o tráfego chega.
-// Download/upload usam os servidores de speed test da Cloudflare (o Speedtest da Ookla
-// não pode ser acionado de outro site) e preenchem os campos de velocidade do formulário.
+// Download/upload usam os servidores do fast.com (Netflix) e preenchem os campos de velocidade
+// do formulário; se o fast.com falhar, o teste cai nos servidores da Cloudflare. (O Speedtest da
+// Ookla não pode ser acionado de outro site.)
 
 const CF = "https://speed.cloudflare.com";
+
+// fast.com: a API não é oficial e só responde ao próprio fast.com ou a uma origem "null". Por isso a
+// lista de servidores é pedida de dentro de um iframe isolado (sandbox, origem "null"), que devolve
+// só as URLs. Os servidores de teste da Netflix aceitam requisições de qualquer site. O token é o
+// público que está no código do fast.com; se a Netflix trocar, o teste usa a Cloudflare até atualizar.
+const FAST_TOKEN = "YXNkZmFzZGxmbnNkYWZoYXNkZmhrYWxm";
+const FAST_API = `https://api.fast.com/netflix/speedtest?https=true&token=${FAST_TOKEN}&urlCount=5`;
+const FAST_URL = /^https:\/\/[a-z0-9.-]+\.nflxvideo\.net\/speedtest\?/;
+
+function fastTargets(): Promise<string[]> {
+  if (typeof document === "undefined") return Promise.resolve([]);
+  return new Promise((resolve) => {
+    const frame = document.createElement("iframe");
+    frame.setAttribute("sandbox", "allow-scripts");
+    frame.style.display = "none";
+    let fim = false;
+    const acabar = (urls: string[]) => {
+      if (fim) return;
+      fim = true;
+      clearTimeout(t);
+      window.removeEventListener("message", onMsg);
+      frame.remove();
+      resolve(urls);
+    };
+    const onMsg = (e: MessageEvent) => {
+      if (e.source !== frame.contentWindow) return;
+      const lista: unknown = (e.data as { fast?: unknown } | null)?.fast;
+      acabar(Array.isArray(lista) ? lista.filter((u): u is string => typeof u === "string" && FAST_URL.test(u)) : []);
+    };
+    const t = setTimeout(() => acabar([]), 6000);
+    window.addEventListener("message", onMsg);
+    frame.srcdoc =
+      `<script>fetch(${JSON.stringify(FAST_API)}).then(function(r){return r.json()})` +
+      `.then(function(j){parent.postMessage({fast:j.map(function(x){return x.url})},"*")})` +
+      `.catch(function(){parent.postMessage({fast:[]},"*")})</script>`;
+    document.body.appendChild(frame);
+  });
+}
+
+// Troca ".../speedtest?..." por ".../speedtest/range/0-N?..." (formato usado pelo fast.com).
+const fastRange = (url: string, fim: number) => url.replace("/speedtest?", `/speedtest/range/0-${fim}?`);
 
 export type NetStep = { key: string; label: string };
 export const NET_STEPS: NetStep[] = [
@@ -17,6 +59,10 @@ export const NET_STEPS: NetStep[] = [
   { key: "bloat", label: "Download + Bufferbloat" },
   { key: "up", label: "Upload" },
 ];
+
+// Com os dois servidores marcados, há uma etapa a mais: a velocidade na Cloudflare.
+export const netSteps = (s: Servidores): NetStep[] =>
+  s.fast && s.cf ? [...NET_STEPS, { key: "cf", label: "Velocidade na Cloudflare" }] : NET_STEPS;
 
 const now = () => performance.now();
 const bust = () => `${Date.now()}${Math.random().toString(36).slice(2, 8)}`;
@@ -65,15 +111,15 @@ async function pingSerie(n: number, gap = 150) {
   return out;
 }
 
-async function download(seconds: number) {
+async function download(seconds: number, urlDe: (i: number) => string, conexoes = 4) {
   const ctrl = new AbortController();
   let bytes = 0;
   const t0 = now();
   const fim = setTimeout(() => ctrl.abort(), seconds * 1000);
-  const stream = async () => {
+  const stream = async (i: number) => {
     while (!ctrl.signal.aborted) {
       try {
-        const r = await fetch(`${CF}/__down?bytes=25000000&r=${bust()}`, { cache: "no-store", signal: ctrl.signal });
+        const r = await fetch(urlDe(i), { cache: "no-store", signal: ctrl.signal });
         const reader = r.body?.getReader();
         if (!reader) return;
         for (;;) {
@@ -86,25 +132,25 @@ async function download(seconds: number) {
       }
     }
   };
-  await Promise.all([stream(), stream(), stream(), stream()]);
+  await Promise.all(Array.from({ length: conexoes }, (_, i) => stream(i)));
   clearTimeout(fim);
   const s = (now() - t0) / 1000;
   return bytes > 0 ? (bytes * 8) / s / 1e6 : null;
 }
 
-async function upload(seconds: number) {
+async function upload(seconds: number, urlDe: (i: number) => string, conexoes = 3) {
   const pedaco = new Uint8Array(2_000_000);
   const limite = now() + seconds * 1000;
   let bytes = 0;
   const t0 = now();
-  const stream = async () => {
+  const stream = async (i: number) => {
     while (now() < limite) {
-      const ok = await timed(`${CF}/__up?r=${bust()}`, { method: "POST", body: pedaco }, 15000);
+      const ok = await timed(urlDe(i), { method: "POST", body: pedaco }, 15000);
       if (ok == null) return;
       bytes += pedaco.byteLength;
     }
   };
-  await Promise.all([stream(), stream(), stream()]);
+  await Promise.all(Array.from({ length: conexoes }, (_, i) => stream(i)));
   return bytes > 0 ? (bytes * 8) / ((now() - t0) / 1000) / 1e6 : null;
 }
 
@@ -147,10 +193,14 @@ function notaBufferbloat(extra: number) {
 }
 
 const ms = (v: number) => `${Math.round(v)} ms`;
+const mbps = (v: number | null) =>
+  v == null ? "falhou" : `${(v >= 100 ? Math.round(v) : Math.round(v * 10) / 10).toString().replace(".", ",")} Mbps`;
 
 export type NetResult = { texto: string; down: number | null; up: number | null };
 
-export async function runNetTest(onStep: (key: string) => void): Promise<NetResult> {
+export type Servidores = { fast: boolean; cf: boolean };
+
+export async function runNetTest(onStep: (key: string) => void, servidores: Servidores = { fast: true, cf: false }): Promise<NetResult> {
   const L: string[] = ["RELATÓRIO DE TESTE DE REDE"];
 
   // Tipo de conexão (o Chrome no Android informa; o iPhone não).
@@ -202,32 +252,66 @@ export async function runNetTest(onStep: (key: string) => void): Promise<NetResu
   L.push(`HTTP/HTTPS: ${httpOk}/${sites.length} sites acessíveis (Google, YouTube, WhatsApp, Netflix)`);
 
   onStep("rota");
+  let colo: string | undefined;
   try {
     const t = await (await fetch(`${CF}/cdn-cgi/trace?r=${bust()}`, { cache: "no-store" })).text();
-    const colo = /colo=(\w+)/.exec(t)?.[1];
+    colo = /colo=(\w+)/.exec(t)?.[1];
     L.push(`ROTA: tráfego chegando ao datacenter ${colo ?? "?"} em ${ms(idle.min)}`);
   } catch {
     L.push("ROTA: não foi possível identificar");
   }
 
-  // Bufferbloat: ping enquanto a rede está carregada por um download.
-  onStep("bloat");
-  const sobCarga: (number | null)[] = [];
-  let medindo = true;
-  const pingLoop = (async () => {
-    await new Promise((r) => setTimeout(r, 1500));
-    while (medindo) {
-      sobCarga.push(await pingOnce());
-      await new Promise((r) => setTimeout(r, 200));
+  // Velocidade nos servidores escolhidos. O bufferbloat (ping na Cloudflare) é medido durante o
+  // download do primeiro servidor. Os campos do formulário recebem o 1º servidor que funcionar.
+  const fast = servidores.fast ? await fastTargets() : [];
+  const ordem: ("fast" | "cf")[] = [];
+  if (servidores.fast && fast.length) ordem.push("fast");
+  if (servidores.cf || !ordem.length) ordem.push("cf");
+  if (servidores.fast && !fast.length) {
+    L.push(`FAST.COM: indisponível no momento${servidores.cf ? "" : ", velocidade medida na Cloudflare"}`);
+  }
+
+  let carga: PingStats | null = null;
+  let downForm: number | null = null;
+  let upForm: number | null = null;
+  for (const [n, srv] of ordem.entries()) {
+    const sobCarga: (number | null)[] = [];
+    let medindo = n === 0;
+    const pingLoop = (async () => {
+      await new Promise((r) => setTimeout(r, 1500));
+      while (medindo) {
+        sobCarga.push(await pingOnce());
+        await new Promise((r) => setTimeout(r, 200));
+      }
+    })();
+    onStep(n === 0 ? "bloat" : "cf");
+    const down =
+      srv === "fast"
+        ? await download(8, (i) => fastRange(fast[i % fast.length], 26214400), Math.max(4, fast.length))
+        : await download(8, () => `${CF}/__down?bytes=25000000&r=${bust()}`);
+    medindo = false;
+    await pingLoop;
+    if (n === 0) {
+      carga = down != null ? stats(sobCarga) : null;
+      onStep("up");
     }
-  })();
-  const down = await download(8);
-  medindo = false;
-  await pingLoop;
-  const carga = stats(sobCarga);
-  onStep("up");
-  const up = await upload(6);
-  if (down != null && carga) {
+    const up =
+      srv === "fast"
+        ? await upload(6, (i) => fastRange(fast[i % fast.length], 0))
+        : await upload(6, () => `${CF}/__up?r=${bust()}`);
+    const nome =
+      srv === "fast"
+        ? `FAST.COM (servidor Netflix ${new URL(fast[0]).hostname.split(".")[0]})`
+        : `CLOUDFLARE (datacenter ${colo ?? "?"})`;
+    L.push(`${nome}: download ${mbps(down)} / upload ${mbps(up)}`);
+    // fast.com marcado sozinho e falhou: mede na Cloudflare para não ficar sem velocidade.
+    if (srv === "fast" && down == null && up == null && !ordem.includes("cf")) ordem.push("cf");
+    if (downForm == null && upForm == null) {
+      downForm = down;
+      upForm = up;
+    }
+  }
+  if (carga) {
     const extra = Math.max(0, carga.med - idle.med);
     L.push(`BUFFERBLOAT: nota ${notaBufferbloat(extra)} (+${Math.round(extra)} ms sob carga)`);
   } else {
@@ -235,5 +319,5 @@ export async function runNetTest(onStep: (key: string) => void): Promise<NetResu
   }
 
   const arred = (v: number | null) => (v == null ? null : v >= 100 ? Math.round(v) : Math.round(v * 10) / 10);
-  return { texto: L.join("\n"), down: arred(down), up: arred(up) };
+  return { texto: L.join("\n"), down: arred(downForm), up: arred(upForm) };
 }

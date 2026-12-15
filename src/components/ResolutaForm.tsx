@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { NET_STEPS, runNetTest } from "@/lib/netTest";
+import { netSteps, runNetTest, type Servidores } from "@/lib/netTest";
 
 // Resoluta: o técnico preenche com toques (frases prontas e marcações) e copia o texto
 // inteiro, já com a localização e as coordenadas no final. O rascunho fica salvo no aparelho.
@@ -252,6 +252,21 @@ export default function ResolutaForm() {
   const [locStatus, setLocStatus] = useState<"idle" | "busy" | "erro">("idle");
   const [copied, setCopied] = useState(false);
   const [teste, setTeste] = useState<string | null>(null); // etapa do teste em andamento
+  // Servidores de velocidade escolhidos pelo técnico (lembrados no aparelho).
+  const [servidores, setServidores] = useState<Servidores>({ fast: true, cf: false });
+  useEffect(() => {
+    try {
+      const s = JSON.parse(localStorage.getItem("resoluta-servidores") ?? "null");
+      if (s && typeof s.fast === "boolean" && typeof s.cf === "boolean" && (s.fast || s.cf)) setServidores(s);
+    } catch {}
+  }, []);
+  function marcarServidor(k: keyof Servidores) {
+    const novo = { ...servidores, [k]: !servidores[k] };
+    if (!novo.fast && !novo.cf) return; // pelo menos um servidor
+    setServidores(novo);
+    localStorage.setItem("resoluta-servidores", JSON.stringify(novo));
+  }
+  const passos = netSteps(servidores);
 
   // Rascunho salvo no aparelho.
   useEffect(() => {
@@ -310,9 +325,9 @@ export default function ResolutaForm() {
 
   async function testarRede() {
     if (teste) return;
-    setTeste(NET_STEPS[0].key);
+    setTeste(passos[0].key);
     try {
-      const r = await runNetTest(setTeste);
+      const r = await runNetTest(setTeste, servidores);
       setF((cur) => ({
         ...cur,
         relatorio: r.texto,
@@ -459,9 +474,34 @@ export default function ResolutaForm() {
             Com o celular no Wi-Fi do cliente, um toque mede ping, jitter, perda, DNS, MTU, IPv4/IPv6, bufferbloat, velocidade, HTTP/HTTPS e rota (~40 s) e coloca o relatório na resoluta.
           </p>
         </div>
+        <div>
+          <span className="text-xs font-semibold uppercase tracking-wide text-inkSoft">Servidor da velocidade</span>
+          <div className="mt-1 flex flex-wrap gap-x-5 gap-y-2">
+            {([
+              ["fast", "fast.com (Netflix)"],
+              ["cf", "Cloudflare"],
+            ] as const).map(([k, rotulo]) => (
+              <label key={k} className="flex items-center gap-2 text-sm text-ink">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-[#D9552C]"
+                  checked={servidores[k]}
+                  disabled={!!teste}
+                  onChange={() => marcarServidor(k)}
+                />
+                {rotulo}
+              </label>
+            ))}
+          </div>
+          {servidores.fast && servidores.cf && (
+            <p className="mt-1 text-xs text-inkSoft">Com os dois marcados, o relatório traz os dois resultados e os campos recebem o do fast.com.</p>
+          )}
+        </div>
         <button type="button" onClick={testarRede} disabled={!!teste} className="btn-ghost w-full py-3 font-semibold text-ink">
           {teste
-            ? `⏳ ${NET_STEPS.find((x) => x.key === teste)?.label ?? "Testando"}… (${NET_STEPS.findIndex((x) => x.key === teste) + 1}/${NET_STEPS.length})`
+            ? passos.some((x) => x.key === teste)
+              ? `⏳ ${passos.find((x) => x.key === teste)!.label}… (${passos.findIndex((x) => x.key === teste) + 1}/${passos.length})`
+              : "⏳ Velocidade na Cloudflare (fast.com falhou)…"
             : f.relatorio
               ? "🔁 Refazer teste de rede"
               : "📶 Gerar relatório de rede"}
