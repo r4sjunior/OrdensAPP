@@ -33,7 +33,7 @@ export async function GET(req: Request) {
 
   try {
     unsubscribe = await subscribeApoio(
-      (event: ApoioEvent) => send(`event: apoio\ndata: ${JSON.stringify(event)}\n\n`),
+      (event: ApoioEvent) => send(`event: ${event.type === "pausa" ? "pausa" : "apoio"}\ndata: ${JSON.stringify(event)}\n\n`),
       () => cleanup()
     );
   } catch (err) {

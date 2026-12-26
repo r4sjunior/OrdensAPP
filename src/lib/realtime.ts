@@ -10,10 +10,9 @@ import { prisma } from "./prisma";
 
 const CHANNEL = "apoio_drop";
 
-export type ApoioEvent = {
-  type: "created" | "accepted" | "cancelled";
-  id: string;
-};
+export type ApoioEvent =
+  | { type: "created" | "accepted" | "cancelled"; id: string }
+  | { type: "pausa" }; // alguém entrou ou voltou da pausa (a tela busca /api/pausa)
 
 type Listener = (event: ApoioEvent) => void;
 type ErrorListener = () => void;

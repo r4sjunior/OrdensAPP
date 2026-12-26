@@ -12,7 +12,7 @@ export type PushPayload = {
   silent?: boolean; // sem som/vibração (ex: pedido cancelado)
   // Campos lidos pelo service worker (public/sw.js). Opcionais: aparelhos com o sw
   // antigo simplesmente ignoram.
-  kind?: "apoio-created" | "apoio-accepted" | "apoio-cancelled" | "apoio-test" | "sorteio";
+  kind?: "apoio-created" | "apoio-accepted" | "apoio-cancelled" | "apoio-test" | "sorteio" | "pausa";
   requestId?: string;
   lat?: number; // com lat/lng a notificação ganha o botão "Abrir no Maps"
   lng?: number;

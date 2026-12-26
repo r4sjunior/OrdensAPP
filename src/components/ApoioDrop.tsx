@@ -6,6 +6,7 @@ import type { HelpView } from "@/lib/apoio";
 import { HELP_ON_THE_WAY_SONG, playSong, sharedAudio, siren, unlockAudio } from "@/lib/chiptune";
 import { ensurePushSubscription, isIosBrowser, pushStatus, type PushStatus } from "@/lib/pushClient";
 import { APOIO_HORARIO, apoioHoje, apoioWindow } from "@/lib/apoioHours";
+import { PAUSA_EVENT } from "./usePausas";
 
 // APOIO DROP: botão vermelho fixo para pedir ajuda com a localização do GPS, alerta
 // em tela cheia para todos (sirene só nos primeiros 30s, depois só visual) e aviso
@@ -259,6 +260,8 @@ export default function ApoioDrop({ mapa = false }: { mapa?: boolean }) {
         refresh(); // pega o que mudou enquanto estava desconectado
       });
       source.addEventListener("apoio", () => refresh());
+      // Mesmo stream: alguém entrou ou voltou da pausa.
+      source.addEventListener("pausa", () => window.dispatchEvent(new Event(PAUSA_EVENT)));
       source.onerror = () => {
         setLive(false);
         // CONNECTING = o navegador vai tentar de novo sozinho; CLOSED = servidor recusou

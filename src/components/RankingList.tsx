@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { TAUNTS, trackMyPosition, type TauntKind } from "@/lib/podiumTaunts";
+import PausaBadge from "./PausaBadge";
+import { PAUSA_EVENT } from "./usePausas";
 
-type Entry = { position: number; orders: number; isMe: boolean; avatarUrl: string | null };
+type Entry = { position: number; orders: number; isMe: boolean; avatarUrl: string | null; pausedUntil: number | null };
 
 // Foto de quem adicionou avatar em /perfil; os outros ficam com um ícone neutro.
 function Avatar({ url, size, ring }: { url: string | null; size: number; ring?: string }) {
@@ -201,6 +203,7 @@ function PodiumSpot({ p, e, myDrop, moves }: { p: number; e: Entry | undefined; 
         {e ? count : "–"}
       </span>
       <span className="mb-1 h-4 text-xs font-semibold text-stamp">{e?.isMe ? "Você" : ""}</span>
+      {e && <PausaBadge until={e.pausedUntil} className="mb-1.5" />}
       <div
         className={`relative flex w-full origin-bottom animate-rise items-start justify-center overflow-hidden rounded-t-2xl pt-2 font-display text-2xl font-bold text-white shadow-lg [text-shadow:0_1px_2px_rgb(0_0_0/0.25)] ${STEP_HEIGHT[p]}`}
         style={{ background: STEP_GRADIENT[p], animationDelay: `${delay}ms` }}
@@ -244,6 +247,12 @@ function signature(list: Entry[]) {
   return list.map((e) => `${e.position}:${e.orders}:${e.isMe ? 1 : 0}:${e.avatarUrl ?? ""}`).join("|");
 }
 
+// Quem está em pausa: atualiza a tela, mas não conta como movimentação do ranking
+// (as frases dos balões não mudam por causa de uma pausa).
+function pauseSignature(list: Entry[]) {
+  return list.map((e) => e.pausedUntil ?? 0).join("|");
+}
+
 // Ranking anônimo: só posição e número de ordens; o usuário logado aparece como "Você".
 export default function RankingList({
   type,
@@ -276,7 +285,9 @@ export default function RankingList({
           if (cancelled) return;
           const list: Entry[] = data.entries ?? [];
           // Só troca o estado se algo mudou, para não reanimar o pódio à toa.
-          setEntries((prev) => (prev && signature(prev) === signature(list) ? prev : list));
+          setEntries((prev) =>
+            prev && signature(prev) === signature(list) && pauseSignature(prev) === pauseSignature(list) ? prev : list
+          );
           // Fora da lista conta como uma posição abaixo do último mostrado.
           const me = list.find((e) => e.isMe);
           setMyDrop(trackMyPosition(key, me?.position ?? null, Math.max(list.length, top ?? 3) + 1));
@@ -289,9 +300,11 @@ export default function RankingList({
     const id = setInterval(() => {
       if (document.visibilityState === "visible") load();
     }, 60_000);
+    window.addEventListener(PAUSA_EVENT, load);
     return () => {
       cancelled = true;
       clearInterval(id);
+      window.removeEventListener(PAUSA_EVENT, load);
     };
   }, [type, date, top]);
 
@@ -322,15 +335,16 @@ export default function RankingList({
               }`}
               style={{ animationDelay: `${Math.min(i, 12) * 45}ms` }}
             >
-              <div className="flex min-w-0 items-center gap-3">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
                 <span className="w-8 shrink-0 font-display text-lg font-bold text-stamp">
                   {e.position}º
                 </span>
                 <Avatar url={e.avatarUrl} size={32} />
                 {e.isMe && <span className="shrink-0 text-xs font-medium text-ink">Você</span>}
+                <PausaBadge until={e.pausedUntil} />
                 {tauntFor(e, myDrop) && <SpeechBubble kind={tauntFor(e, myDrop)!} tail="left" moves={moves} className="ml-1" />}
               </div>
-              <span className="font-mono text-lg font-semibold tabular-nums text-ink">
+              <span className="shrink-0 whitespace-nowrap pl-2 font-mono text-lg font-semibold tabular-nums text-ink">
                 {e.orders}{" "}
                 <span className="font-body text-xs font-normal text-inkSoft">ordens</span>
               </span>

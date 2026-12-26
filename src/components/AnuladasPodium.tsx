@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { todayISO } from "@/lib/dates";
+import PausaBadge from "./PausaBadge";
+import { PAUSA_EVENT } from "./usePausas";
 
 // Pódio das OS anuladas: o "pódio do azar". Noite roxa, bruxa voando sobre quem está
 // no pódio, fantasmas, espelho quebrado no 1º, figas de proteção e velas.
 
-type Entry = { position: number; orders: number; isMe: boolean; avatarUrl: string | null };
+type Entry = { position: number; orders: number; isMe: boolean; avatarUrl: string | null; pausedUntil: number | null };
 type Period = "daily" | "weekly" | "monthly";
 
 const PERIOD_LABEL: Record<Period, string> = { daily: "Dia", weekly: "Semana", monthly: "Mês" };
@@ -194,6 +196,7 @@ function Spot({ p, e, seed }: { p: number; e: Entry | undefined; seed: string })
       )}
       <span className="mt-2 font-mono text-xl font-semibold tabular-nums text-violet-50">{e ? e.orders : "–"}</span>
       <span className="mb-1 h-4 text-xs font-semibold text-amber-300">{e?.isMe ? "Você" : ""}</span>
+      {e && <PausaBadge until={e.pausedUntil} className="mb-1.5" />}
       <div
         className={`relative flex w-full origin-bottom animate-rise items-start justify-center overflow-hidden rounded-t-2xl pt-2 font-display text-2xl font-bold text-violet-100 shadow-lg ring-1 ring-white/10 ${STEP_HEIGHT[p]}`}
         style={{ background: STEP_BG[p], animationDelay: `${delay}ms` }}
@@ -233,9 +236,11 @@ export default function AnuladasPodium({
     setEntries(null);
     load();
     const id = setInterval(() => document.visibilityState === "visible" && load(), 60_000);
+    window.addEventListener(PAUSA_EVENT, load);
     return () => {
       cancelled = true;
       clearInterval(id);
+      window.removeEventListener(PAUSA_EVENT, load);
     };
   }, [period, ref, refreshKey]);
 

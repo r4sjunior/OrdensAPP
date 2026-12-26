@@ -1,6 +1,7 @@
 // OS anuladas: só a contagem por técnico (botão "Anulei"). Alimenta o pódio
 // supersticioso das anuladas. Igual aos outros rankings, nunca expõe userId.
 import { prisma } from "./prisma";
+import { pausedUntilByUser } from "./pausa";
 import { startOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from "./dates";
 import type { RankingEntry } from "./ranking";
 
@@ -28,14 +29,17 @@ export async function getAnuladasRanking(
     orderBy: { _count: { userId: "desc" } },
     take: 3,
   });
-  const profiles = await prisma.profile.findMany({
-    where: { userId: { in: groups.map((g) => g.userId) } },
-  });
+  const userIds = groups.map((g) => g.userId);
+  const [profiles, pauses] = await Promise.all([
+    prisma.profile.findMany({ where: { userId: { in: userIds } } }),
+    pausedUntilByUser(userIds),
+  ]);
   const avatars = new Map(profiles.map((p) => [p.userId, p.avatarUrl]));
   return groups.map((g, i) => ({
     position: i + 1,
     orders: g._count._all,
     isMe: g.userId === currentUserId,
     avatarUrl: avatars.get(g.userId) ?? null,
+    pausedUntil: pauses.get(g.userId) ?? null,
   }));
 }

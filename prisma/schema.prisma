@@ -143,3 +143,16 @@ model AnnulledOrder {
   @@index([userId, date])
   @@index([date])
 }
+
+// Pausa de 1 hora do técnico (botão "Pausa"). Uma linha por técnico com a pausa mais
+// recente; está em pausa enquanto `endsAt` for no futuro (voltar antes = endsAt agora).
+model Pause {
+  userId    String    @id // Clerk user id
+  name      String
+  imageUrl  String
+  startedAt DateTime
+  endsAt    DateTime
+  warnedAt  DateTime? // push "falta 1 minuto" já enviado
+
+  @@index([endsAt])
+}

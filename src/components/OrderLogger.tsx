@@ -6,6 +6,7 @@ import { campaignPhase } from "@/lib/campaign";
 import type { MyCampaign } from "@/lib/tickets";
 import CampaignCard from "./CampaignCard";
 import AnuladasPodium from "./AnuladasPodium";
+import { PausaButton, PausasAgora } from "./Pausa";
 
 type Order = { id: string; date: string; createdAt: string };
 type Stats = {
@@ -175,6 +176,8 @@ export default function OrderLogger({
 
   return (
     <div>
+      <PausasAgora />
+
       {/* Depois do fim da campanha (a partir de 11/12) o card do sorteio some sozinho. */}
       {initialCampaign.phase !== "ended" && (
         <CampaignCard initial={initialCampaign} refreshKey={campaignKey} />
@@ -254,6 +257,8 @@ export default function OrderLogger({
             )}
           </p>
         </div>
+
+        <PausaButton />
 
         {releasedDay && campaignPhase() === "active" && (
           <p className="-mt-2 text-xs text-emerald-700">

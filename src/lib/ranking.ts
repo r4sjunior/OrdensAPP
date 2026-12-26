@@ -2,6 +2,7 @@
 // (para o usuário logado reconhecer a própria posição), só vai o avatar de quem
 // adicionou foto em /perfil; quem não adicionou fica sem (ícone neutro na tela).
 import { prisma } from "./prisma";
+import { pausedUntilByUser } from "./pausa";
 import { startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfDay } from "./dates";
 
 export type RankingEntry = {
@@ -9,6 +10,7 @@ export type RankingEntry = {
   orders: number;
   isMe: boolean;
   avatarUrl: string | null;
+  pausedUntil: number | null; // em pausa agora: fim da pausa (epoch ms)
 };
 
 async function countByUser(
@@ -24,9 +26,11 @@ async function countByUser(
     ...(take ? { take } : {}),
   });
 
-  const profiles = await prisma.profile.findMany({
-    where: { userId: { in: groups.map((g) => g.userId) } },
-  });
+  const userIds = groups.map((g) => g.userId);
+  const [profiles, pauses] = await Promise.all([
+    prisma.profile.findMany({ where: { userId: { in: userIds } } }),
+    pausedUntilByUser(userIds),
+  ]);
   const avatars = new Map(profiles.map((p) => [p.userId, p.avatarUrl]));
 
   return groups.map((g, i) => ({
@@ -34,6 +38,7 @@ async function countByUser(
     orders: g._count._all,
     isMe: g.userId === currentUserId,
     avatarUrl: avatars.get(g.userId) ?? null,
+    pausedUntil: pauses.get(g.userId) ?? null,
   }));
 }
 

@@ -7,6 +7,7 @@ export type Update = {
 };
 
 export const UPDATES: Update[] = [
+  { date: "2026-12-25", text: "Botão Pausa: 1 hora em contagem regressiva, visível para a equipe e nos rankings, com aviso quando faltar 1 minuto ⏸" },
   { date: "2026-12-15", text: "SOS Drop e mapa da equipe: seg a sex 08:00–18:00, sáb e dom 08:00–17:00" },
   { date: "2026-12-15", text: "Botão SOS agora é flutuante: arraste para onde não atrapalhar 🆘" },
   { date: "2026-12-15", text: "Escala: cadastre nome e sobrenome no Perfil e o topo avisa se você trabalha ou está de folga hoje 📅" },
