@@ -230,6 +230,71 @@ export const NATAL_SONG: Song = {
   ],
 };
 
+// Vinheta de Ano Novo (01/01/2027), 150 bpm (1 tempo = 0,4s): festa e fogos (36 tempos),
+// poste pegando fogo (12), obra da fibra (40) e o final com a melodia tradicional de
+// "Auld Lang Syne", a valsa da despedida (domínio público), em 32 tempos.
+const FESTA_A: Note[] = [
+  ["G4", 0.5], ["C5", 0.5], ["E5", 0.5], ["G5", 0.5], ["E5", 0.5], ["G5", 0.5], ["C6", 1],
+  ["A5", 0.5], ["G5", 0.5], ["F5", 0.5], ["A5", 0.5], ["G5", 1], ["E5", 1],
+];
+const FESTA_B: Note[] = [
+  ["F5", 0.5], ["A5", 0.5], ["C6", 0.5], ["A5", 0.5], ["G5", 0.5], ["E5", 0.5], ["C5", 1],
+  ["D5", 0.5], ["E5", 0.5], ["F5", 0.5], ["D5", 0.5], ["G5", 1], ["B5", 1],
+];
+const OBRA_A: Note[] = [
+  ["C5", 0.5], ["C5", 0.5], ["G5", 0.5], ["E5", 0.5], ["A5", 0.5], ["G5", 0.5], ["E5", 1],
+  ["D5", 0.5], ["D5", 0.5], ["A5", 0.5], ["F5", 0.5], ["G5", 0.5], ["F5", 0.5], ["D5", 1],
+];
+const FOGOS_AT = [6.0, 6.8, 7.6, 8.4, 9.2, 9.8, 10.6, 11.2, 11.8];
+const FOGOS_FINAL_AT = Array.from({ length: 16 }, (_, i) => 35.4 + i * 0.75);
+export const ANO_NOVO_SONG: Song = {
+  bpm: 150,
+  melody: [
+    ...FESTA_A, ...FESTA_B, ...FESTA_A, ...FESTA_B,
+    ["C6", 0.5], ["B5", 0.5], ["A#5", 0.5], ["A5", 0.5], ["G#5", 0.5], ["G5", 0.5], ["F#5", 0.5], ["F5", 0.5],
+    // fogo!
+    ["A5", 0.5], ["G#5", 0.5], ["A5", 0.5], ["G#5", 0.5], ["A5", 0.5], ["E5", 0.5], ["C5", 1],
+    ["A5", 0.5], ["G#5", 0.5], ["A5", 0.5], ["G#5", 0.5], ["B5", 0.5], ["G#5", 0.5], ["E5", 1],
+    ["A4", 0.5], ["C5", 0.5], ["E5", 0.5], ["A5", 0.5], ["G5", 1], [null, 1],
+    // obra
+    ...OBRA_A, ...OBRA_A, ...FESTA_B, ...OBRA_A,
+    ["E5", 0.5], ["G5", 0.5], ["E5", 0.5], ["G5", 0.5], ["C6", 1], [null, 1],
+    ["D5", 0.5], ["E5", 0.5], ["F5", 0.5], ["F#5", 0.5], ["G5", 1], ["G4", 1],
+    // final
+    ["C5", 1.5], ["C5", 0.5], ["C5", 1], ["E5", 1],
+    ["D5", 1.5], ["C5", 0.5], ["D5", 1], ["E5", 1],
+    ["C5", 1.5], ["C5", 0.5], ["E5", 1], ["G5", 1],
+    ["A5", 3], ["A5", 1],
+    ["G5", 1.5], ["E5", 0.5], ["E5", 1], ["C5", 1],
+    ["D5", 1.5], ["C5", 0.5], ["D5", 1], ["E5", 1],
+    ["C5", 1.5], ["A4", 0.5], ["A4", 1], ["G4", 1],
+    ["C5", 1], ["G5", 1], ["C6", 2],
+  ],
+  bass: [
+    ...bassBar("C3", "G3"), ...bassBar("F2", "C3"), ...bassBar("F2", "C3"), ...bassBar("G2", "D3"),
+    ...bassBar("C3", "G3"), ...bassBar("F2", "C3"), ...bassBar("F2", "C3"), ...bassBar("G2", "D3"),
+    ["G2", 1], ["F#2", 1], ["F2", 1], ["E2", 1],
+    ...bassBar("A2", "E3"), ...bassBar("E2", "B2"), ["A2", 1], ["A2", 1], ["G2", 1], [null, 1],
+    ...bassBar("C3", "G3"), ...bassBar("D3", "G2"), ...bassBar("C3", "G3"), ...bassBar("D3", "G2"),
+    ...bassBar("F2", "C3"), ...bassBar("G2", "D3"), ...bassBar("C3", "G3"), ...bassBar("D3", "G2"),
+    ...bassBar("C3", "E3"), ...bassBar("G2", "D3"),
+    ...bassBar("C3", "G3"), ...bassBar("G2", "D3"), ...bassBar("C3", "E3"), ...bassBar("F2", "C3"),
+    ...bassBar("C3", "G3"), ...bassBar("G2", "D3"), ...bassBar("F2", "G2"), ["C3", 1], ["G2", 1], ["C3", 2],
+  ],
+  sfx: [
+    ...[...FOGOS_AT, ...FOGOS_FINAL_AT].flatMap((at): Sfx[] => [
+      { kind: "slide", at, from: 500, to: 1800, dur: 0.6 },
+      { kind: "fizz", at: at + 0.7, dur: 0.5 },
+    ]),
+    { kind: "slide", at: 12.4, from: 400, to: 2400, dur: 0.9 },
+    { kind: "slide", at: 13.4, from: 2400, to: 200, dur: 1.0 },
+    { kind: "slide", at: 14.4, from: 200, to: 40, dur: 0.4 },
+    { kind: "fizz", at: 14.4, dur: 2.4 },
+    { kind: "fizz", at: 16.8, dur: 2.0 }, // extintor
+    { kind: "slide", at: 33.8, from: 400, to: 2600, dur: 1.2 }, // a luz correndo na fibra
+  ],
+};
+
 // Fanfarra do vencedor (original): 2 voltas de 4 compassos a 160 bpm ≈ 12s.
 const VICTORY_MELODY: Note[] = [
   ["G4", 0.5], ["C5", 0.5], ["E5", 0.5], ["G5", 1], ["E5", 0.5], ["G5", 1],

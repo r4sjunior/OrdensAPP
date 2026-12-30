@@ -9,6 +9,7 @@ import LocationShare from "./LocationShare";
 import MapaVote from "./MapaVote";
 import EscalaBadge from "./EscalaBadge";
 import PausaAviso from "./PausaAviso";
+import AnoNovoIntro from "./AnoNovoIntro";
 import { getMapaVoteState } from "@/lib/vote";
 
 type Active = "dashboard" | "extrato" | "rose" | "perfil" | "mapa" | "resoluta";
@@ -121,6 +122,7 @@ export default async function NavBar({ active }: { active: Active }) {
       {vote && <MapaVote initial={vote} />}
       <StatusBar />
       <PausaAviso />
+      <AnoNovoIntro />
       {mapa === "approved" && <LocationShare />}
     </header>
   );
