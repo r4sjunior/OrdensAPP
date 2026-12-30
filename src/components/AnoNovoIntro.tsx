@@ -25,9 +25,9 @@ function markSeen() {
   }
 }
 
-// Vinheta de Ano Novo: abre sozinha uma vez por aparelho em 01/01/2027, a partir das
+// Vinheta de Ano Novo: abre sozinha uma vez por aparelho a partir de 01/01/2027, às
 // 08:00 (também para quem já estiver com o app aberto). Depois, a faixa abaixo do menu
-// deixa rever até o fim do dia.
+// deixa rever até o fim do dia 02/01.
 export default function AnoNovoIntro() {
   const [active, setActive] = useState(false);
   const [open, setOpen] = useState(false);
