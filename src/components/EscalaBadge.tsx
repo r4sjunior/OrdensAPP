@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { escalaCompleta, hojeNatal, statusEscala, type DiaEscala } from "@/lib/escala";
 
 // Selo no topo, ao lado do "OS": diz se o técnico trabalha ou está de folga hoje,
@@ -18,6 +18,12 @@ const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 function MinhaEscala({ coluna, onClose }: { coluna: string; onClose: () => void }) {
   const hoje = hojeNatal();
   const dias = escalaCompleta(coluna);
+  const hojeRef = useRef<HTMLLIElement>(null);
+
+  // A escala passa de um mês: já abre no dia de hoje.
+  useEffect(() => {
+    hojeRef.current?.scrollIntoView({ block: "center" });
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -57,6 +63,7 @@ function MinhaEscala({ coluna, onClose }: { coluna: string; onClose: () => void 
             return (
               <li
                 key={iso}
+                ref={eHoje ? hojeRef : undefined}
                 className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm ${cor} ${passou ? "opacity-45" : ""} ${
                   eHoje ? "ring-2 ring-stamp" : ""
                 }`}
@@ -67,7 +74,7 @@ function MinhaEscala({ coluna, onClose }: { coluna: string; onClose: () => void 
                   {a !== hoje.slice(0, 4) ? `/${a.slice(2)}` : ""}
                 </span>
                 <span className="flex-1 font-semibold">
-                  {dia?.tipo === "folga" ? "😴 Folga (DSR)" : dia?.tipo === "ferias" ? "🏖️ Férias" : dia ? dia.horario : "—"}
+                  {dia?.tipo === "folga" ? (dia.dsr ? "😴 Folga (DSR)" : "😴 Folga") : dia?.tipo === "ferias" ? "🏖️ Férias" : dia ? dia.horario : "—"}
                 </span>
                 {eHoje && <span className="text-[10px] font-bold uppercase text-stamp">hoje</span>}
               </li>

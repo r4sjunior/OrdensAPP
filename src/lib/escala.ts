@@ -3,7 +3,7 @@ import { ESCALA, ESCALA_DIAS, ESCALA_INICIO } from "./escalaDados";
 // Verificação automática da escala pelo nome e sobrenome que o técnico cadastra no perfil
 // (fica no Clerk em unsafeMetadata.nomeEscala e não aparece nos rankings).
 
-const HORARIO: Record<string, string> = { A: "08:00–17:30", B: "08:00–17:00", C: "08:30–18:00" };
+const HORARIO: Record<string, string> = { A: "08:00–17:30", B: "08:00–17:00", C: "08:30–18:00", E: "08:30–17:30" };
 
 const norm = (s: string) =>
   s
@@ -27,7 +27,7 @@ export function acharNaEscala(nome: string): string | null {
   return melhores.length === 1 ? melhores[0] : null;
 }
 
-export type DiaEscala = { tipo: "trabalho"; horario: string } | { tipo: "folga" } | { tipo: "ferias" } | null;
+export type DiaEscala = { tipo: "trabalho"; horario: string } | { tipo: "folga"; dsr: boolean } | { tipo: "ferias" } | null;
 
 // Data de hoje em Natal (UTC-3), como "AAAA-MM-DD".
 export function hojeNatal(d = new Date()): string {
@@ -38,7 +38,7 @@ export function diaDe(coluna: string, iso: string): DiaEscala {
   const i = Math.round((Date.parse(`${iso}T12:00:00Z`) - Date.parse(`${ESCALA_INICIO}T12:00:00Z`)) / 86400000);
   if (i < 0 || i >= ESCALA_DIAS) return null;
   const c = ESCALA[coluna]?.[i];
-  if (c === "D") return { tipo: "folga" };
+  if (c === "D" || c === "L") return { tipo: "folga", dsr: c === "D" };
   if (c === "F") return { tipo: "ferias" };
   return c && HORARIO[c] ? { tipo: "trabalho", horario: HORARIO[c] } : null;
 }

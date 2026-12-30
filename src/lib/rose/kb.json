@@ -576,10 +576,16 @@
       "scala",
       "escala dezembro",
       "escala do mes de dezembro",
-      "escala janeiro"
+      "escala janeiro",
+      "escala do mes de janeiro"
     ],
-    "content": "Escala de 14/12/2026 a 04/01/2027 — técnicos em manutenção de assinantes. Cadastre nome e sobrenome no Perfil para o topo do app avisar se você trabalha ou está de folga no dia.",
+    "content": "Escala de janeiro: 01/01/2027 a 01/02/2027 (a de dezembro, 14/12/2026 a 04/01/2027, continua abaixo; de 01/01 em diante vale a de janeiro) — técnicos em manutenção de assinantes. Cadastre nome e sobrenome no Perfil para o topo do app avisar se você trabalha ou está de folga no dia.",
     "media": [
+      {
+        "type": "file",
+        "src": "/kb/escala-jan-2027.pdf",
+        "name": "ESCALA_DOS_TÉCNICO_EM_MANUTENÇÃO_DE_ASSINANTES_JANEIRO_27.pdf"
+      },
       {
         "type": "file",
         "src": "/kb/escala-dez-2026.pdf",
@@ -589,6 +595,6 @@
     "sensitive": false,
     "hits": 1,
     "source": "rose",
-    "updatedAt": "2026-12-15T00:00:00.000Z"
+    "updatedAt": "2026-12-30T00:00:00.000Z"
   }
 ]

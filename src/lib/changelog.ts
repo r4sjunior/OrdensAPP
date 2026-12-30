@@ -7,6 +7,7 @@ export type Update = {
 };
 
 export const UPDATES: Update[] = [
+  { date: "2026-12-30", text: "Escala de janeiro (01/01 a 01/02) disponível no topo do app e na Rose 📅" },
   { date: "2026-12-25", text: "Botão Pausa: 1 hora em contagem regressiva, visível para a equipe e nos rankings, com aviso quando faltar 1 minuto ⏸" },
   { date: "2026-12-15", text: "SOS Drop e mapa da equipe: seg a sex 08:00–18:00, sáb e dom 08:00–17:00" },
   { date: "2026-12-15", text: "Botão SOS agora é flutuante: arraste para onde não atrapalhar 🆘" },
